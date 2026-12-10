@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from chronos.hashing import StateHasher
-from chronos.types import BookConfig, Level, Mode, Order, Side, Status, Trade, opposite
+from chronos.types import MAX_INTEGER, BookConfig, Level, Mode, Order, Side, Status, Trade, opposite
 
 TradeSink = Callable[[Trade], None]
 SideSnapshot = list[tuple[int, list[tuple[int, int]]]]
@@ -52,7 +52,7 @@ class OrderBook:
         resting = self._orders.get(order_id)
         if resting is None:
             return Status.UNKNOWN_ORDER
-        if price <= 0 or qty <= 0:
+        if not 0 < price <= MAX_INTEGER or not 0 < qty <= MAX_INTEGER:
             return Status.INVALID
         if price == resting.price and qty <= resting.qty:
             self._totals[resting.side][price] -= resting.qty - qty
@@ -70,6 +70,9 @@ class OrderBook:
         keys = self._keys[side][:max_levels]
         prices = [self._price_of(side, key) for key in keys]
         return [Level(price, self._totals[side][price]) for price in prices]
+
+    def qty_at(self, side: Side, price: int) -> int:
+        return self._totals[side].get(price, 0)
 
     def snapshot(self, side: Side) -> SideSnapshot:
         result: SideSnapshot = []
@@ -93,6 +96,8 @@ class OrderBook:
         return hasher.digest
 
     def _validate(self, order: Order, mode: Mode) -> Status:
+        if order.qty > MAX_INTEGER or order.price > MAX_INTEGER:
+            return Status.INVALID
         if order.qty <= 0 or (mode is not Mode.MARKET and order.price <= 0):
             return Status.INVALID
         if not 0 <= order.order_id < self._config.max_orders:
@@ -123,6 +128,8 @@ class OrderBook:
 
     def _rest(self, order: Order) -> Status:
         side = order.side
+        if self.qty_at(side, order.price) > MAX_INTEGER - order.qty:
+            return Status.INVALID
         if order.price not in self._queues[side]:
             if len(self._keys[side]) >= self._config.max_levels:
                 return Status.CAPACITY
