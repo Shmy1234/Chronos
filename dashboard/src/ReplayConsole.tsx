@@ -1,0 +1,231 @@
+import { Chart } from "./Chart";
+import { Depth, Tape } from "./Market";
+import { format, signed, title } from "./data";
+import { rules } from "./rules";
+import type { ReplayState } from "./useReplay";
+
+export function ReplayConsole({ state }: { state: ReplayState }) {
+  const {
+    index,
+    setIndex,
+    playing,
+    setPlaying,
+    speed,
+    setSpeed,
+    selected,
+    setSelected,
+  } = state;
+  const report = state.report!;
+  const frame = state.frame!;
+  return (
+    <>
+      <div className="run-strip">
+        <div>
+          <span className="status-dot" />
+          <strong>Synthetic market</strong>
+          <span className="pill">SIMULATED</span>
+        </div>
+        <span>
+          Seed{" "}
+          <b>{report.seed === null ? "imported log" : format(report.seed)}</b>
+        </span>
+        <span>
+          Events <b>{format(report.event_count)}</b>
+        </span>
+        <span>
+          Strategy <b>Passive quoter</b>
+        </span>
+        <span className="engine-label">
+          {report.engine === "native" ? "C++ / native" : "Python / reference"}
+        </span>
+      </div>
+      <section
+        className="model-grid"
+        aria-label="Simulated execution model results"
+      >
+        {frame.models.map((model) => (
+          <button
+            key={model.name}
+            className={`model-card ${selected === model.name ? "chosen" : ""}`}
+            onClick={() => setSelected(model.name)}
+            aria-pressed={selected === model.name}
+          >
+            <div className="model-top">
+              <span>{title(model.name)}</span>
+              <span className="model-latency">
+                {model.latency_ns / 1000} us modeled
+              </span>
+            </div>
+            <div className="pnl-number">
+              {signed(model.pnl)}
+              <span>ticks x lots</span>
+            </div>
+            <div className="model-bottom">
+              <span>Simulated P&L</span>
+              <span>{format(model.fills)} fills</span>
+            </div>
+          </button>
+        ))}
+      </section>
+      <div className="analysis-grid">
+        <section
+          className="panel performance-panel"
+          aria-labelledby="performance-title"
+        >
+          <div className="panel-heading">
+            <div>
+              <h2 id="performance-title">The cost of an assumption</h2>
+              <p>Simulated strategy P&L · ticks x lots</p>
+            </div>
+            <span className="pill neutral">SAME EVENT LOG</span>
+          </div>
+          <Chart frames={report.frames} index={index} selected={selected} />
+          <div className="chart-insight">
+            <span className="insight-mark" aria-hidden="true">
+              ↳
+            </span>
+            <p>
+              <strong>
+                {signed(frame.models[0].pnl - frame.models[2].pnl)} ticks x lots
+              </strong>{" "}
+              optimistic minus pessimistic at this point. Model choice changes
+              simulated outcomes.
+            </p>
+          </div>
+        </section>
+        <section
+          className="panel assumptions-panel"
+          aria-labelledby="assumptions-title"
+        >
+          <div className="panel-heading">
+            <h2 id="assumptions-title">Execution lens</h2>
+            <span className="eyebrow">MODELED</span>
+          </div>
+          <div className="lens-title">
+            <span className="lens-dot" />
+            {title(selected)}
+          </div>
+          <p>{rules[selected]}</p>
+          <dl>
+            <div>
+              <dt>Order quantity</dt>
+              <dd>2 lots per side</dd>
+            </div>
+            <div>
+              <dt>Decision interval</dt>
+              <dd>100 us modeled</dd>
+            </div>
+            <div>
+              <dt>Current position</dt>
+              <dd>
+                {signed(
+                  frame.models.find((model) => model.name === selected)!
+                    .position,
+                )}{" "}
+                lots simulated
+              </dd>
+            </div>
+            <div>
+              <dt>Final mark at frame</dt>
+              <dd>{format(frame.models[0].mark_price)} ticks simulated</dd>
+            </div>
+          </dl>
+          <div className="caveat">
+            Virtual orders do not consume market liquidity. No fees, market
+            impact or real profitability claims.
+          </div>
+        </section>
+      </div>
+      <section className="panel transport" aria-label="Replay controls">
+        <div className="transport-head">
+          <div>
+            <span className="eyebrow">REPLAY TIMELINE</span>
+            <strong>
+              {format(frame.event_index)}{" "}
+              <span>/ {format(report.event_count)} events</span>
+            </strong>
+          </div>
+          <span className="time-readout">
+            {(frame.ts_ns / 1e6).toFixed(3)} ms <span>simulated</span>
+          </span>
+        </div>
+        <input
+          className="timeline"
+          type="range"
+          aria-label="Replay frame"
+          min="0"
+          max={report.frames.length - 1}
+          value={index}
+          onChange={(event) => {
+            setIndex(Number(event.target.value));
+            setPlaying(false);
+          }}
+        />
+        <div className="transport-bottom">
+          <div className="playback-buttons">
+            <button
+              aria-label="Restart replay"
+              onClick={() => {
+                setIndex(0);
+                setPlaying(false);
+              }}
+            >
+              ↺
+            </button>
+            <button
+              className="primary play-button"
+              onClick={() => {
+                if (index === report.frames.length - 1) setIndex(0);
+                setPlaying((current) => !current);
+              }}
+            >
+              {playing ? "Pause" : "Play replay"}
+            </button>
+            <button
+              aria-label="Next frame"
+              disabled={index >= report.frames.length - 1}
+              onClick={() => {
+                setIndex((current) => current + 1);
+                setPlaying(false);
+              }}
+            >
+              Step →
+            </button>
+            <label className="speed-control">
+              Speed{" "}
+              <select
+                value={speed}
+                onChange={(event) => setSpeed(Number(event.target.value))}
+              >
+                <option value="0.5">0.5x</option>
+                <option value="1">1x</option>
+                <option value="2">2x</option>
+                <option value="4">4x</option>
+              </select>
+            </label>
+          </div>
+          <span className="transport-caption">
+            Scrub to inspect depth, trades and model outcomes.
+          </span>
+        </div>
+      </section>
+      <div className="market-grid">
+        <Depth frame={frame} />
+        <Tape frame={frame} />
+      </div>
+      <div className="integrity">
+        <span>
+          <span className="status-dot" />
+          {new Set(frame.models.map((model) => model.book_hash)).size === 1
+            ? "3 / 3 market hashes agree"
+            : "Market hash mismatch"}
+        </span>
+        <code>{frame.models[0].book_hash}</code>
+        <span>
+          {format(frame.models[0].trades)} simulated matches ·{" "}
+          {format(frame.models[0].rejected)} rejected events
+        </span>
+      </div>
+    </>
+  );
+}
