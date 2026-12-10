@@ -40,6 +40,12 @@ class GeneratorConfig:
     start_mid: int = 10_000
     warmup: int = 40
 
+    def __post_init__(self) -> None:
+        if self.events < 0 or self.base_rate <= 0 or self.step_ns <= 0:
+            raise ValueError("generator events must be nonnegative; rate and step must be positive")
+        if self.jump < 0 or self.start_mid <= 0 or self.warmup < 0:
+            raise ValueError("invalid generator excitation, mid price or warmup")
+
 
 class _Generator:
     def __init__(self, config: GeneratorConfig) -> None:

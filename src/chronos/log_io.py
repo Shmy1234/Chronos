@@ -1,9 +1,10 @@
 from collections.abc import Iterable, Iterator
 
-from chronos.types import Event, Kind, Side
+from chronos.types import MAX_INTEGER, Event, Kind, Side
 
 SIDE_CODES = {Side.BUY: "B", Side.SELL: "S"}
 CODE_SIDES = {code: side for side, code in SIDE_CODES.items()}
+FIELD_COUNTS = {Kind.ADD: 6, Kind.IOC: 6, Kind.MARKET: 5, Kind.CANCEL: 3, Kind.MODIFY: 5}
 
 
 class LogError(ValueError):
@@ -32,6 +33,8 @@ def parse_event(line: str) -> Event:
     fields = line.split(",")
     try:
         ts_ns, kind, order_id = int(fields[0]), Kind(fields[1]), int(fields[2])
+        if len(fields) != FIELD_COUNTS[kind] or not 0 <= ts_ns <= MAX_INTEGER:
+            raise ValueError("invalid timestamp or field count")
         rest = fields[3:]
         match kind:
             case Kind.ADD | Kind.IOC:

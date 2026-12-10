@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from enum import Enum, IntEnum
 
+MAX_INTEGER = (1 << 63) - 1
+
 
 class Side(IntEnum):
     BUY = 0
@@ -67,6 +69,10 @@ class Level:
 class BookConfig:
     max_orders: int = 1 << 20
     max_levels: int = 4096
+
+    def __post_init__(self) -> None:
+        if not 0 < self.max_orders <= MAX_INTEGER or self.max_levels <= 0:
+            raise ValueError("book capacities must be positive signed integers")
 
 
 def opposite(side: Side) -> Side:
