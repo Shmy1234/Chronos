@@ -1,0 +1,29 @@
+{
+  "name": "chronos-replay-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "demo": "node scripts/demo.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "format:check": "prettier --check dashboard/src dashboard/index.html vite.config.ts tsconfig.json package.json scripts/*.mjs tests-ui/*.mjs",
+    "test": "node --test tests-ui/*.test.mjs",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "react": "19.2.1",
+    "react-dom": "19.2.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.11.0",
+    "@playwright/test": "1.57.0",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.1.1",
+    "prettier": "3.7.4",
+    "typescript": "5.9.3",
+    "vite": "7.2.7"
+  }
+}
