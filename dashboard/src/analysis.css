@@ -1,0 +1,228 @@
+.model-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.model-card {
+  text-align: left;
+  padding: 16px 19px 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  position: relative;
+  min-width: 0;
+}
+.model-card.chosen {
+  border-color: var(--accent);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.model-top,
+.model-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.model-top {
+  font-size: 12px;
+  font-weight: 550;
+}
+.model-latency {
+  color: var(--muted);
+  font: 9px var(--mono);
+}
+.pnl-number {
+  font: 30px var(--mono);
+  letter-spacing: -1.5px;
+  margin-top: 16px;
+  white-space: nowrap;
+}
+.chosen .pnl-number {
+  color: var(--accent);
+}
+.pnl-number > span {
+  font: 9px var(--mono);
+  color: var(--muted);
+  letter-spacing: 0;
+  margin-left: 8px;
+}
+.model-bottom {
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 14px;
+}
+.model-bottom > span:last-child {
+  font-family: var(--mono);
+}
+.analysis-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.panel {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 20px 0;
+  gap: 12px;
+}
+.panel-heading h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.panel-heading p {
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 7px;
+}
+.chart-wrap {
+  padding: 12px 12px 0;
+}
+.chart-wrap svg {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+.chart-wrap text {
+  fill: var(--muted);
+  font: 10px var(--mono);
+}
+.grid-line {
+  stroke: var(--border);
+  opacity: 0.5;
+}
+.zero-line {
+  stroke: var(--muted);
+  stroke-dasharray: 3 5;
+  opacity: 0.4;
+}
+.series {
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.series.selected {
+  stroke-width: 2.5;
+}
+.series.optimistic {
+  stroke: var(--green);
+  stroke-dasharray: 7 4;
+}
+.series.realistic {
+  stroke: var(--accent);
+}
+.series.pessimistic {
+  stroke: var(--blue);
+  stroke-dasharray: 2 4;
+}
+.cursor-line {
+  stroke: var(--muted);
+  stroke-dasharray: 3 5;
+}
+.point.optimistic {
+  fill: var(--green);
+}
+.point.realistic {
+  fill: var(--accent);
+}
+.point.pessimistic {
+  fill: var(--blue);
+}
+.chart-legend {
+  display: flex;
+  gap: 22px;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 10px;
+  padding: 10px 0 16px;
+}
+.chart-legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.swatch {
+  width: 16px;
+  border-top: 2px solid var(--accent);
+  display: inline-block;
+}
+.swatch.optimistic {
+  border-color: var(--green);
+  border-top-style: dashed;
+}
+.swatch.pessimistic {
+  border-color: var(--blue);
+  border-top-style: dotted;
+}
+.chart-insight {
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 10px;
+  padding: 12px 20px;
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.chart-insight strong {
+  color: var(--text);
+  font-weight: 500;
+}
+.insight-mark {
+  color: var(--accent);
+  font-size: 18px;
+}
+.lens-title {
+  padding: 21px 20px 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 18px;
+  letter-spacing: -0.4px;
+}
+.lens-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+.assumptions-panel > p {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.75;
+  padding: 0 20px;
+}
+dl {
+  margin: 18px 20px 0;
+}
+dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  gap: 9px;
+}
+dt {
+  color: var(--muted);
+  font-size: 10px;
+}
+dd {
+  margin: 0;
+  font: 9px var(--mono);
+  text-align: right;
+}
+.caveat {
+  color: var(--muted);
+  line-height: 1.7;
+  font-size: 10px;
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+  padding: 13px 20px;
+}
