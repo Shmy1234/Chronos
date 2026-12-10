@@ -1,0 +1,359 @@
+{
+  "classification": "simulated",
+  "engine": "reference",
+  "events_per_seed": 20000,
+  "runs": [
+    {
+      "seed": 1,
+      "models": [
+        {
+          "name": "optimistic",
+          "latency_ns": 0,
+          "queue_rule": "ignore",
+          "position": -21,
+          "cash": 210597,
+          "mark_price": 9997,
+          "pnl": 660,
+          "fills": 2350,
+          "book_hash": "6ed0075643c87e53",
+          "rejected": 5988,
+          "trades": 7856
+        },
+        {
+          "name": "realistic",
+          "latency_ns": 100000,
+          "queue_rule": "exact",
+          "position": -5,
+          "cash": 47282,
+          "mark_price": 9997,
+          "pnl": -2703,
+          "fills": 367,
+          "book_hash": "6ed0075643c87e53",
+          "rejected": 5988,
+          "trades": 7856
+        },
+        {
+          "name": "pessimistic",
+          "latency_ns": 500000,
+          "queue_rule": "volume",
+          "position": -28,
+          "cash": 276141,
+          "mark_price": 9997,
+          "pnl": -3775,
+          "fills": 594,
+          "book_hash": "6ed0075643c87e53",
+          "rejected": 5988,
+          "trades": 7856
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "models": [
+        {
+          "name": "optimistic",
+          "latency_ns": 0,
+          "queue_rule": "ignore",
+          "position": 20,
+          "cash": -198653,
+          "mark_price": 10011,
+          "pnl": 1567,
+          "fills": 2616,
+          "book_hash": "f5219750af5ff35b",
+          "rejected": 5399,
+          "trades": 7277
+        },
+        {
+          "name": "realistic",
+          "latency_ns": 100000,
+          "queue_rule": "exact",
+          "position": 14,
+          "cash": -140599,
+          "mark_price": 10011,
+          "pnl": -445,
+          "fills": 418,
+          "book_hash": "f5219750af5ff35b",
+          "rejected": 5399,
+          "trades": 7277
+        },
+        {
+          "name": "pessimistic",
+          "latency_ns": 500000,
+          "queue_rule": "volume",
+          "position": 21,
+          "cash": -212169,
+          "mark_price": 10011,
+          "pnl": -1938,
+          "fills": 744,
+          "book_hash": "f5219750af5ff35b",
+          "rejected": 5399,
+          "trades": 7277
+        }
+      ]
+    },
+    {
+      "seed": 3,
+      "models": [
+        {
+          "name": "optimistic",
+          "latency_ns": 0,
+          "queue_rule": "ignore",
+          "position": -21,
+          "cash": 212678,
+          "mark_price": 10040,
+          "pnl": 1838,
+          "fills": 2505,
+          "book_hash": "e8d842737b944950",
+          "rejected": 5503,
+          "trades": 7485
+        },
+        {
+          "name": "realistic",
+          "latency_ns": 100000,
+          "queue_rule": "exact",
+          "position": -16,
+          "cash": 159301,
+          "mark_price": 10040,
+          "pnl": -1339,
+          "fills": 347,
+          "book_hash": "e8d842737b944950",
+          "rejected": 5503,
+          "trades": 7485
+        },
+        {
+          "name": "pessimistic",
+          "latency_ns": 500000,
+          "queue_rule": "volume",
+          "position": -19,
+          "cash": 189105,
+          "mark_price": 10040,
+          "pnl": -1655,
+          "fills": 757,
+          "book_hash": "e8d842737b944950",
+          "rejected": 5503,
+          "trades": 7485
+        }
+      ]
+    },
+    {
+      "seed": 4,
+      "models": [
+        {
+          "name": "optimistic",
+          "latency_ns": 0,
+          "queue_rule": "ignore",
+          "position": -15,
+          "cash": 151774,
+          "mark_price": 10036,
+          "pnl": 1234,
+          "fills": 2482,
+          "book_hash": "c9533add4e465ec4",
+          "rejected": 5700,
+          "trades": 7594
+        },
+        {
+          "name": "realistic",
+          "latency_ns": 100000,
+          "queue_rule": "exact",
+          "position": -6,
+          "cash": 58899,
+          "mark_price": 10036,
+          "pnl": -1317,
+          "fills": 358,
+          "book_hash": "c9533add4e465ec4",
+          "rejected": 5700,
+          "trades": 7594
+        },
+        {
+          "name": "pessimistic",
+          "latency_ns": 500000,
+          "queue_rule": "volume",
+          "position": -26,
+          "cash": 259008,
+          "mark_price": 10036,
+          "pnl": -1928,
+          "fills": 717,
+          "book_hash": "c9533add4e465ec4",
+          "rejected": 5700,
+          "trades": 7594
+        }
+      ]
+    },
+    {
+      "seed": 5,
+      "models": [
+        {
+          "name": "optimistic",
+          "latency_ns": 0,
+          "queue_rule": "ignore",
+          "position": 21,
+          "cash": -207557,
+          "mark_price": 9954,
+          "pnl": 1477,
+          "fills": 2393,
+          "book_hash": "d322571a07518106",
+          "rejected": 5783,
+          "trades": 7657
+        },
+        {
+          "name": "realistic",
+          "latency_ns": 100000,
+          "queue_rule": "exact",
+          "position": 20,
+          "cash": -200367,
+          "mark_price": 9954,
+          "pnl": -1287,
+          "fills": 403,
+          "book_hash": "d322571a07518106",
+          "rejected": 5783,
+          "trades": 7657
+        },
+        {
+          "name": "pessimistic",
+          "latency_ns": 500000,
+          "queue_rule": "volume",
+          "position": 27,
+          "cash": -270965,
+          "mark_price": 9954,
+          "pnl": -2207,
+          "fills": 717,
+          "book_hash": "d322571a07518106",
+          "rejected": 5783,
+          "trades": 7657
+        }
+      ]
+    },
+    {
+      "seed": 6,
+      "models": [
+        {
+          "name": "optimistic",
+          "latency_ns": 0,
+          "queue_rule": "ignore",
+          "position": 10,
+          "cash": -99189,
+          "mark_price": 9981,
+          "pnl": 621,
+          "fills": 2347,
+          "book_hash": "7aec07d27fb1a730",
+          "rejected": 5880,
+          "trades": 7787
+        },
+        {
+          "name": "realistic",
+          "latency_ns": 100000,
+          "queue_rule": "exact",
+          "position": -2,
+          "cash": 18642,
+          "mark_price": 9981,
+          "pnl": -1320,
+          "fills": 442,
+          "book_hash": "7aec07d27fb1a730",
+          "rejected": 5880,
+          "trades": 7787
+        },
+        {
+          "name": "pessimistic",
+          "latency_ns": 500000,
+          "queue_rule": "volume",
+          "position": 4,
+          "cash": -42661,
+          "mark_price": 9981,
+          "pnl": -2737,
+          "fills": 743,
+          "book_hash": "7aec07d27fb1a730",
+          "rejected": 5880,
+          "trades": 7787
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "models": [
+        {
+          "name": "optimistic",
+          "latency_ns": 0,
+          "queue_rule": "ignore",
+          "position": -18,
+          "cash": 185245,
+          "mark_price": 10157,
+          "pnl": 2419,
+          "fills": 2348,
+          "book_hash": "def9e4742d276026",
+          "rejected": 5824,
+          "trades": 7683
+        },
+        {
+          "name": "realistic",
+          "latency_ns": 100000,
+          "queue_rule": "exact",
+          "position": -21,
+          "cash": 210212,
+          "mark_price": 10157,
+          "pnl": -3085,
+          "fills": 368,
+          "book_hash": "def9e4742d276026",
+          "rejected": 5824,
+          "trades": 7683
+        },
+        {
+          "name": "pessimistic",
+          "latency_ns": 500000,
+          "queue_rule": "volume",
+          "position": -27,
+          "cash": 270567,
+          "mark_price": 10157,
+          "pnl": -3672,
+          "fills": 709,
+          "book_hash": "def9e4742d276026",
+          "rejected": 5824,
+          "trades": 7683
+        }
+      ]
+    },
+    {
+      "seed": 8,
+      "models": [
+        {
+          "name": "optimistic",
+          "latency_ns": 0,
+          "queue_rule": "ignore",
+          "position": 17,
+          "cash": -170248,
+          "mark_price": 10030,
+          "pnl": 262,
+          "fills": 2280,
+          "book_hash": "41b1450446bed1ee",
+          "rejected": 5926,
+          "trades": 7832
+        },
+        {
+          "name": "realistic",
+          "latency_ns": 100000,
+          "queue_rule": "exact",
+          "position": 22,
+          "cash": -221978,
+          "mark_price": 10030,
+          "pnl": -1318,
+          "fills": 434,
+          "book_hash": "41b1450446bed1ee",
+          "rejected": 5926,
+          "trades": 7832
+        },
+        {
+          "name": "pessimistic",
+          "latency_ns": 500000,
+          "queue_rule": "volume",
+          "position": 25,
+          "cash": -253653,
+          "mark_price": 10030,
+          "pnl": -2903,
+          "fills": 708,
+          "book_hash": "41b1450446bed1ee",
+          "rejected": 5926,
+          "trades": 7832
+        }
+      ]
+    }
+  ]
+}
