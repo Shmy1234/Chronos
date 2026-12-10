@@ -19,3 +19,5 @@ dist/
 !.env.example
 
 /context/
+src/chronos/*.so
+src/chronos/*.pyd
