@@ -327,3 +327,49 @@ test("import validation rejects syntax, accounting, and summary errors with reco
     await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
   }
 });
+
+test("375px mobile viewport passes axe WCAG AA in dark and light themes without overflow", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light") {
+      await page.getByRole("button", { name: "Switch to light theme" }).click();
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(375);
+    const result = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(result.violations).toEqual([]);
+  }
+});
+
+test("desktop 1280px and 1440px layouts fit cleanly and methodology passes axe AA", async ({
+  page,
+}) => {
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.getByRole("button", { name: "Methodology" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Behind every fill." }),
+  ).toBeVisible();
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light") {
+      await page.getByRole("button", { name: "Switch to light theme" }).click();
+    }
+    const result = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(result.violations).toEqual([]);
+  }
+});
