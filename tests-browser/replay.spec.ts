@@ -373,3 +373,40 @@ test("desktop 1280px and 1440px layouts fit cleanly and methodology passes axe A
     expect(result.violations).toEqual([]);
   }
 });
+
+test("terminal layout shows chart, depth ladder, and transport together and honors reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
+  const desktop = await page.evaluate(() => {
+    const transport = document
+      .querySelector(".transport")
+      ?.getBoundingClientRect();
+    const chart = document
+      .querySelector(".performance-panel")
+      ?.getBoundingClientRect();
+    const depth = document
+      .querySelector(".depth-panel")
+      ?.getBoundingClientRect();
+    return { transport, chart, depth };
+  });
+  expect(desktop.transport!.bottom).toBeLessThan(900);
+  expect(desktop.chart!.top).toBeLessThan(650);
+  expect(desktop.depth!.top).toBeLessThan(650);
+  expect(Math.abs(desktop.chart!.top - desktop.depth!.top)).toBeLessThan(4);
+  expect(Math.abs(desktop.chart!.bottom - desktop.depth!.bottom)).toBeLessThan(
+    4,
+  );
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Skip to replay" }),
+  ).toBeFocused();
+  await page.setViewportSize({ width: 375, height: 812 });
+  const mobileTransport = await page.evaluate(() =>
+    document.querySelector(".transport")?.getBoundingClientRect(),
+  );
+  expect(mobileTransport!.bottom).toBeLessThan(812);
+});
