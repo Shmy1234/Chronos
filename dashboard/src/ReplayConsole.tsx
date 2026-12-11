@@ -2,6 +2,7 @@ import { Chart } from "./Chart";
 import { Depth, Tape } from "./Market";
 import { format, signed, title } from "./data";
 import { rules } from "./rules";
+import { parseSpeed } from "./urlState";
 import type { ReplayState } from "./useReplay";
 
 export function ReplayConsole({ state }: { state: ReplayState }) {
@@ -195,7 +196,7 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
               Speed{" "}
               <select
                 value={speed}
-                onChange={(event) => setSpeed(Number(event.target.value))}
+                onChange={(event) => setSpeed(parseSpeed(event.target.value))}
               >
                 <option value="0.5">0.5x</option>
                 <option value="1">1x</option>
