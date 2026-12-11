@@ -16,11 +16,20 @@ This generates the seeded sample, installs locked frontend dependencies if neede
 
 In PowerShell with script execution restricted, use `npm.cmd run demo`. Keep port 5173 free; stop an earlier demo before starting another. Use `npm run demo -- --no-open` when opening the browser manually.
 
-1. Compare simulated P&L across the three model cards.
-2. Press **Play replay** or drag the timeline: depth, tape and results follow real generated frames.
-3. Select an execution lens to inspect its queue and latency assumptions. Export the evidence as JSON.
+1. Compare simulated P&L across the three model cards (`1`, `2`, `3` hotkeys or click).
+2. Press **Play replay** (`Space`), step frames (`Left`/`Right`), jump (`Home`/`End`), or drag the timeline: depth, midpoint, spread, tape and model outcomes follow real generated frames.
+3. Select an execution lens to inspect latency, queue rule, fills, position, cash balance and mark price. Deep-link URLs preserve `model`, `event`, `view`, `theme` and `speed` across reloads; export the evidence as JSON.
 
-![Chronos replay console: generated model results, timeline, depth and trades](docs/images/replay.png)
+![Chronos replay console in dark theme: generated model results, timeline, depth and trades](docs/images/replay.png)
+
+<details>
+<summary>Light theme and 375 px mobile screenshots</summary>
+
+![Chronos replay console in light theme with Optimistic lens selected](docs/images/replay-light.png)
+
+![Chronos replay console on a 375 px mobile viewport](docs/images/replay-mobile.png)
+
+</details>
 
 ## Problem
 
@@ -33,7 +42,7 @@ A backtest that assumes immediate execution and favorable queue position can tel
 - Seeded integer order flow with self-exciting arrivals; invalid or stale operations are counted.
 - Stable book hashing, deterministic replay, a Python `Strategy` protocol and a passive quoter.
 - Three virtual fill models, with latency, arrival sequence and queue-volume assumptions.
-- Dark/light dashboard with replay controls, depth ladder, trade tape, imports, exports and recoverable states. Chart axes adapt to phone widths while keeping their labels readable.
+- Dark/light dashboard with keyboard and transport replay controls, deep-link URL persistence, midpoint/spread depth ladder, trade tape volume summary, execution lens telemetry, imports, exports and recoverable states. Chart axes adapt to phone widths while keeping their labels readable.
 
 ## Architecture
 
@@ -101,7 +110,7 @@ python -m pytest tests/test_native.py -q -rs
 
 The `auto` backend uses the binding when built, otherwise the reference. CLI options `--engine reference` and `--engine native` select explicitly; an unavailable explicit native backend fails with an actionable message. Native compilation/parity was **not verified on this Windows host** because no compiler or CMake is available. Linux CI requires a successful binding import and differential tests.
 
-Browser checks use `npm run test:browser` after `npx playwright install chromium`. They cover replay, URL state, JSON export/import, recovery, imports during a pending sample load, phone chart readability, mobile containment and axe WCAG AA checks in both themes. The installed Chrome is used automatically on this Windows workspace. Stop the demo server before `./verify --full`, which reinstalls frontend dependencies.
+Browser checks use `npm run test:browser` after `npx playwright install chromium`. They cover replay, keyboard shortcuts, all three execution lenses, live depth and trade tape updates, URL deep-link reload preservation, JSON export/import, validation error recovery, imports during a pending sample load, phone chart readability, desktop/mobile containment and axe WCAG AA checks across dark, light, desktop and 375 px mobile viewports. The installed Chrome is used automatically on this Windows workspace. Stop the demo server before `./verify --full`, which reinstalls frontend dependencies.
 
 On Windows, launch the verification script with Git Bash: `bash ./verify --fast`. The script also runs native checks when `CMakeLists.txt` is present, so the overall result remains red when CMake or CTest is missing even if every available Python and frontend check passes. Current measured checks are recorded in [PROGRESS.md](PROGRESS.md).
 

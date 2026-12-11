@@ -7,10 +7,12 @@ export function Chart({
   frames,
   index,
   selected,
+  onSelect,
 }: {
   frames: Frame[];
   index: number;
   selected: ModelName;
+  onSelect?: (model: ModelName) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(870);
@@ -116,12 +118,18 @@ export function Chart({
           Simulated elapsed time (ms)
         </text>
       </svg>
-      <div className="chart-legend">
+      <div className="chart-legend" role="group" aria-label="Series legend">
         {names.map((name) => (
-          <span key={name}>
+          <button
+            key={name}
+            type="button"
+            className={`legend-item ${selected === name ? "active" : ""}`}
+            aria-pressed={selected === name}
+            onClick={() => onSelect?.(name)}
+          >
             <i className={`swatch ${name}`} />
             {title(name)}
-          </span>
+          </button>
         ))}
       </div>
     </div>

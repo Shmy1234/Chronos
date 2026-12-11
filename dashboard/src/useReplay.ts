@@ -1,42 +1,36 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { parseReport, type ModelName, type Report } from "./data";
-
-function startingIndex(report: Report) {
-  const requested = new URLSearchParams(location.search).get("event");
-  if (requested === null) return Math.max(0, report.frames.length - 1);
-  const found = report.frames.findIndex(
-    (frame) => frame.event_index >= Number(requested),
-  );
-  return found < 0 ? Math.max(0, report.frames.length - 1) : found;
-}
+import { mapShortcut } from "./shortcuts";
+import {
+  buildQueryString,
+  readQueryState,
+  resolveFrameIndex,
+  type ReplaySpeed,
+  type ViewName,
+} from "./urlState";
 
 export function useReplay() {
+  const initial = useRef(readQueryState(location.search)).current;
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(1);
-  const [selected, setSelected] = useState<ModelName>(() => {
-    const model = new URLSearchParams(location.search).get("model");
-    return model === "optimistic" || model === "pessimistic"
-      ? model
-      : "realistic";
-  });
-  const [view, setView] = useState(() =>
-    new URLSearchParams(location.search).get("view") === "methodology"
-      ? "methodology"
-      : "replay",
-  );
-  const [light, setLight] = useState(false);
+  const [speed, setSpeed] = useState<ReplaySpeed>(initial.speed);
+  const [selected, setSelected] = useState<ModelName>(initial.model);
+  const [view, setView] = useState<ViewName>(initial.view);
+  const [light, setLight] = useState(initial.light);
   const upload = useRef<HTMLInputElement>(null);
   const request = useRef(0);
   const frame = report?.frames[index];
 
-  function accept(value: unknown) {
+  function accept(value: unknown, useQueryEvent: boolean) {
     const next = parseReport(value);
+    const requested = useQueryEvent
+      ? readQueryState(location.search).event
+      : null;
     setReport(next);
-    setIndex(startingIndex(next));
+    setIndex(resolveFrameIndex(next.frames, requested));
     setError("");
     setPlaying(false);
   }
@@ -52,7 +46,7 @@ export function useReplay() {
           `Sample report could not load (HTTP ${response.status}).`,
         );
       const value = await response.json();
-      if (current === request.current) accept(value);
+      if (current === request.current) accept(value, true);
     } catch (failure) {
       if (current === request.current)
         setError(
@@ -89,13 +83,52 @@ export function useReplay() {
   }, [playing, speed, report]);
   useEffect(() => {
     if (!frame) return;
-    const params = new URLSearchParams({
+    const query = buildQueryString({
       model: selected,
-      event: String(frame.event_index),
+      event: frame.event_index,
       view,
+      light,
+      speed,
     });
-    history.replaceState(null, "", `${location.pathname}?${params}`);
-  }, [frame, selected, view]);
+    history.replaceState(null, "", `${location.pathname}?${query}`);
+  }, [frame, selected, view, light, speed]);
+  useEffect(() => {
+    if (!report || report.frames.length === 0 || view !== "replay") return;
+    const last = report.frames.length - 1;
+    function onKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const action = mapShortcut({
+        key: event.key,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        altKey: event.altKey,
+        targetTag: target?.tagName,
+        isContentEditable: target?.isContentEditable,
+      });
+      if (!action) return;
+      event.preventDefault();
+      if (action.type === "select-model") {
+        setSelected(action.model);
+      } else if (action.type === "jump") {
+        setPlaying(false);
+        setIndex(action.target === "start" ? 0 : last);
+      } else if (action.type === "step") {
+        setPlaying(false);
+        setIndex((current) =>
+          Math.max(0, Math.min(last, current + action.delta)),
+        );
+      } else {
+        setPlaying((current) => {
+          if (!current) {
+            setIndex((frameIndex) => (frameIndex >= last ? 0 : frameIndex));
+          }
+          return !current;
+        });
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [report, view]);
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -107,7 +140,7 @@ export function useReplay() {
       if (file.size > 10_000_000)
         throw new Error("Choose a report smaller than 10 MB.");
       const value = JSON.parse(await file.text());
-      if (current === request.current) accept(value);
+      if (current === request.current) accept(value, false);
     } catch (failure) {
       if (current === request.current)
         setError(

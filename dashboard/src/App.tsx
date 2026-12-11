@@ -30,7 +30,7 @@ export function App() {
           <strong>CHRONOS</strong>
           <span className="brand-divider" />
           <span>Replay lab</span>
-          <span className="version">v1 / showcase</span>
+          <span className="version">v2 / replay lab</span>
         </a>
         <div className="header-actions">
           <span className="local-badge">

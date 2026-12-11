@@ -112,6 +112,59 @@ def test_hash_depends_on_queue_order_and_quantity() -> None:
     assert make_book().state_hash() == make_book().state_hash()
 
 
+def test_sell_side_price_time_priority_and_partial_sweep() -> None:
+    book = make_book()
+    rest(book, 1, Side.BUY, 99, 4)
+    rest(book, 2, Side.BUY, 100, 3)
+    rest(book, 3, Side.BUY, 100, 5)
+    trades = rest(book, 4, Side.SELL, 99, 14)
+    assert [(t.maker_id, t.price, t.qty, t.maker_side) for t in trades] == [
+        (2, 100, 3, Side.BUY),
+        (3, 100, 5, Side.BUY),
+        (1, 99, 4, Side.BUY),
+    ]
+    assert book.best(Side.BUY) is None
+    assert book.best(Side.SELL) == Level(99, 2)
+
+
+def test_market_and_ioc_on_empty_or_non_crossing_book_never_rest() -> None:
+    book = make_book()
+    trades: list[Trade] = []
+    assert book.submit(Order(1, Side.BUY, 0, 5), Mode.MARKET, trades.append) is Status.OK
+    assert trades == []
+    assert book.best(Side.BUY) is None
+    rest(book, 2, Side.SELL, 105, 4)
+    assert book.submit(Order(3, Side.BUY, 104, 4), Mode.IOC, trades.append) is Status.OK
+    assert trades == []
+    assert book.best(Side.BUY) is None
+    assert book.best(Side.SELL) == Level(105, 4)
+
+
+def test_order_id_bounds_and_reuse_after_cancel_or_fill() -> None:
+    book = make_book(max_orders=10)
+    assert book.submit(Order(-1, Side.BUY, 100, 1), Mode.LIMIT, lambda _: None) is Status.ID_RANGE
+    assert book.submit(Order(10, Side.BUY, 100, 1), Mode.LIMIT, lambda _: None) is Status.ID_RANGE
+    rest(book, 0, Side.BUY, 100, 2)
+    rest(book, 9, Side.SELL, 101, 2)
+    assert book.cancel(0) is Status.OK
+    rest(book, 0, Side.BUY, 101, 2)
+    assert book.best(Side.SELL) is None
+    rest(book, 9, Side.SELL, 102, 3)
+    assert book.best(Side.SELL) == Level(102, 3)
+
+
+def test_modify_unknown_order_and_crossing_remainder_resting() -> None:
+    book = make_book()
+    assert book.modify(99, 100, 5, lambda _: None) is Status.UNKNOWN_ORDER
+    rest(book, 1, Side.SELL, 102, 3)
+    rest(book, 2, Side.BUY, 100, 2)
+    trades: list[Trade] = []
+    assert book.modify(2, 102, 7, trades.append) is Status.OK
+    assert [(t.maker_id, t.price, t.qty) for t in trades] == [(1, 102, 3)]
+    assert book.best(Side.SELL) is None
+    assert book.best(Side.BUY) == Level(102, 4)
+
+
 operations = st.lists(
     st.tuples(
         st.sampled_from(["add", "ioc", "market", "cancel", "modify"]),

@@ -1,7 +1,8 @@
 import { Chart } from "./Chart";
 import { Depth, Tape } from "./Market";
 import { format, signed, title } from "./data";
-import { rules } from "./rules";
+import { modelHotkeys, queueLabels, rules } from "./rules";
+import { parseSpeed } from "./urlState";
 import type { ReplayState } from "./useReplay";
 
 export function ReplayConsole({ state }: { state: ReplayState }) {
@@ -17,6 +18,8 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
   } = state;
   const report = state.report!;
   const frame = state.frame!;
+  const activeModel =
+    frame.models.find((model) => model.name === selected) ?? frame.models[1];
   return (
     <>
       <div className="run-strip">
@@ -46,12 +49,18 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
         {frame.models.map((model) => (
           <button
             key={model.name}
-            className={`model-card ${selected === model.name ? "chosen" : ""}`}
+            className={`model-card ${model.name} ${selected === model.name ? "chosen" : ""}`}
             onClick={() => setSelected(model.name)}
             aria-pressed={selected === model.name}
           >
             <div className="model-top">
-              <span>{title(model.name)}</span>
+              <span className="model-name">
+                <i className={`model-dot ${model.name}`} aria-hidden="true" />
+                {title(model.name)}
+                <kbd className="model-key" aria-hidden="true">
+                  {modelHotkeys[model.name]}
+                </kbd>
+              </span>
               <span className="model-latency">
                 {model.latency_ns / 1000} us modeled
               </span>
@@ -61,7 +70,7 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
               <span>ticks x lots</span>
             </div>
             <div className="model-bottom">
-              <span>Simulated P&L</span>
+              <span>{queueLabels[model.queue_rule] ?? model.queue_rule}</span>
               <span>{format(model.fills)} fills</span>
             </div>
           </button>
@@ -79,7 +88,12 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
             </div>
             <span className="pill neutral">SAME EVENT LOG</span>
           </div>
-          <Chart frames={report.frames} index={index} selected={selected} />
+          <Chart
+            frames={report.frames}
+            index={index}
+            selected={selected}
+            onSelect={setSelected}
+          />
           <div className="chart-insight">
             <span className="insight-mark" aria-hidden="true">
               ↳
@@ -102,37 +116,41 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
             <span className="eyebrow">MODELED</span>
           </div>
           <div className="lens-title">
-            <span className="lens-dot" />
+            <span className={`lens-dot ${selected}`} />
             {title(selected)}
           </div>
           <p>{rules[selected]}</p>
           <dl>
             <div>
-              <dt>Order quantity</dt>
-              <dd>2 lots per side</dd>
+              <dt>Latency</dt>
+              <dd>{activeModel.latency_ns / 1000} us modeled</dd>
             </div>
             <div>
-              <dt>Decision interval</dt>
-              <dd>100 us modeled</dd>
-            </div>
-            <div>
-              <dt>Current position</dt>
+              <dt>Queue rule</dt>
               <dd>
-                {signed(
-                  frame.models.find((model) => model.name === selected)!
-                    .position,
-                )}{" "}
-                lots simulated
+                {queueLabels[activeModel.queue_rule] ?? activeModel.queue_rule}
               </dd>
             </div>
             <div>
-              <dt>Final mark at frame</dt>
-              <dd>{format(frame.models[0].mark_price)} ticks simulated</dd>
+              <dt>Simulated fills</dt>
+              <dd>{format(activeModel.fills)}</dd>
+            </div>
+            <div>
+              <dt>Position</dt>
+              <dd>{signed(activeModel.position)} lots simulated</dd>
+            </div>
+            <div>
+              <dt>Cash balance</dt>
+              <dd>{signed(activeModel.cash)} ticks x lots</dd>
+            </div>
+            <div>
+              <dt>Mark price</dt>
+              <dd>{format(activeModel.mark_price)} ticks simulated</dd>
             </div>
           </dl>
           <div className="caveat">
-            Virtual orders do not consume market liquidity. No fees, market
-            impact or real profitability claims.
+            Passive quoter: 2 lots/side, 100 us modeled decision interval.
+            Virtual orders do not consume market liquidity; no fees or impact.
           </div>
         </section>
       </div>
@@ -165,6 +183,7 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
           <div className="playback-buttons">
             <button
               aria-label="Restart replay"
+              title="First frame (Home)"
               onClick={() => {
                 setIndex(0);
                 setPlaying(false);
@@ -173,7 +192,19 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
               ↺
             </button>
             <button
+              aria-label="Previous frame"
+              title="Previous frame (Left Arrow)"
+              disabled={index <= 0}
+              onClick={() => {
+                setIndex((current) => Math.max(0, current - 1));
+                setPlaying(false);
+              }}
+            >
+              ← Prev
+            </button>
+            <button
               className="primary play-button"
+              title="Play or pause (Space)"
               onClick={() => {
                 if (index === report.frames.length - 1) setIndex(0);
                 setPlaying((current) => !current);
@@ -183,19 +214,33 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
             </button>
             <button
               aria-label="Next frame"
+              title="Next frame (Right Arrow)"
               disabled={index >= report.frames.length - 1}
               onClick={() => {
-                setIndex((current) => current + 1);
+                setIndex((current) =>
+                  Math.min(report.frames.length - 1, current + 1),
+                );
                 setPlaying(false);
               }}
             >
               Step →
             </button>
+            <button
+              aria-label="Jump to end"
+              title="Final frame (End)"
+              disabled={index >= report.frames.length - 1}
+              onClick={() => {
+                setIndex(report.frames.length - 1);
+                setPlaying(false);
+              }}
+            >
+              ⇥
+            </button>
             <label className="speed-control">
               Speed{" "}
               <select
                 value={speed}
-                onChange={(event) => setSpeed(Number(event.target.value))}
+                onChange={(event) => setSpeed(parseSpeed(event.target.value))}
               >
                 <option value="0.5">0.5x</option>
                 <option value="1">1x</option>
@@ -205,7 +250,8 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
             </label>
           </div>
           <span className="transport-caption">
-            Scrub to inspect depth, trades and model outcomes.
+            <kbd>Space</kbd> play · <kbd>←</kbd>/<kbd>→</kbd> step ·{" "}
+            <kbd>Home</kbd>/<kbd>End</kbd> · <kbd>1</kbd>–<kbd>3</kbd> model
           </span>
         </div>
       </section>

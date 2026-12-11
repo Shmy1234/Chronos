@@ -1,50 +1,41 @@
 # PROGRESS
 
 ## Current state
-V1 showcase works locally and is committed on `agent/v01-base` in small logical commits, ready for push and review.
-The PR body draft is `handoff/chronos-finish-pr-body.md`.
+V2 polish pass is complete and committed on `agent/v2-polish` in 16 small atomic commits on top of `origin/main` (`a9b6d0d`), ready for push and Linux CI verification.
 
 ## Works and measured checks
-- Seeded log generation, deterministic price-time matching and strategy replay.
-- Three virtual latency/queue models; shared market hashes; cash/position/mark accounting.
-- CLI generation/comparison, strict log/time validation and signed integer bounds.
-- `npm run demo`: generates sample data, installs UI dependencies if needed and opens the dashboard.
-- React/TypeScript dashboard: timeline, depth, tape, execution lenses, JSON import/export.
-- Dark/light themes, responsive mobile layout and loading/empty/error recovery.
-- Phone chart axes adapt to available width: rendered label height measured at 12 px at 320, 390, 768 and 1440 px viewport widths, versus 4 px at 320 px before the fix.
-- Report imports reject invalid metadata, chronology, quantities, accounting and final summaries.
-- A late sample response cannot replace a newer imported report; JSON export/import round-trip checked.
-- Python: 48 passed, 1 optional native module skipped; Ruff and mypy passed.
-- Frontend boundary/output tests: 7 passed. Browser: 7 passed, including axe AA tags in both themes.
-- Light-theme chart lines now use full-opacity token colors: calculated contrast against white is 6.43:1 or better, versus 2.72:1 for the faded series. Both-theme axe check rerun and passed after the contrast change.
-- Production build passed. Desktop, tablet, phone, light-theme and methodology screenshots inspected; README screenshot refreshed.
-- `npm.cmd run demo -- --no-open` regenerated and served the sample successfully. Automatic browser opening and fresh dependency installation were not exercised this run.
-- Default demo regenerated: seed 7, 8000 synthetic events, hash `35453dae3e299dd9`.
-- Simulated P&L: optimistic 248, realistic -627, pessimistic -1055 ticks x lots.
-- `results/` retains earlier reproducible eight-seed simulated evaluation and measured timing samples; these were not remeasured this run.
+- React/TypeScript replay lab (`dashboard/src/`):
+  - URL query state (`urlState.ts`) persists `model`, `event`, `view`, `theme` (`dark`/`light`), and `speed` (`0.5`/`1`/`2`/`4`) across deep-link loads and reloads with safe fallback defaults and frame clamping.
+  - Keyboard shortcuts (`shortcuts.ts`) support `Space` play/pause, `ArrowLeft`/`ArrowRight` step, `Home`/`End` jump, and `1`/`2`/`3` execution model hotkeys while ignoring form inputs and modified keys; transport bar adds Previous frame and Jump to end controls.
+  - Model cards, interactive chart legend, and Execution lens display color-coded model indicators, latency, queue rule, simulated fills, position, cash balance, and mark price.
+  - Order book displays spread, integer midpoint, bid/ask depth totals, and top-of-book emphasis; trade tape displays visible match count and lot volume.
+  - Dark/light theme elevation, focus visibility, and responsive layouts verified across 1440 px, 1280 px, 390 px, 375 px, and 320 px viewports with zero horizontal overflow.
+- Refreshed real rendered screenshots captured via Playwright into `docs/images/replay.png` (1440 px dark), `docs/images/replay-light.png` (1440 px light), and `docs/images/replay-mobile.png` (375 px dark), visually inspected, and linked in `README.md`.
+- `README.md` verified against `dashboard/public/demo.json`, `results/evaluation.json`, and `results/benchmark.json` (zero `[screenshot: ...]` placeholders; all numbers labeled simulated, modeled, or measured).
+- Python unit and edge-case tests (`tests/`): expanded to 80 passed, 1 optional native skip (`tests/test_native.py`), covering sell-side price-time priority, order ID bounds/reuse, signed 64-bit `modify`/market/capacity bounds, latency arrival boundaries, progressive volume queue drain, trade-through fills, virtual market/`CANCEL_ALL` hash preservation, `PassiveQuoter` position limits, per-frame accounting invariants, CLI argument/engine validation, and CSV log edge cases.
+- Frontend Node tests (`tests-ui/`): expanded to 15 passed (report boundary edge cases, formatters, URL state roundtrips, keyboard shortcut mapping, and bundled sample conservation).
+- Playwright browser tests (`tests-browser/replay.spec.ts`): expanded to 14 passed using local Chrome, covering keyboard shortcuts, all three execution lenses, live depth/tape updates, deep-link reload preservation, import validation edge cases, deterministic loading-state gating, mobile containment, phone chart readability, and axe WCAG AA checks across dark, light, desktop (1280/1440 px), 375 px mobile, and Methodology view.
+- Guard checks (`scripts/guard.py`): `docs`, `hygiene`, `diff --base origin/main`, and `commits --base origin/main` all passed with zero protected paths touched.
 
 ## Unverified / incomplete
-- C++20 matching and pybind11 adapter remain uncompiled locally: CMake and CTest unavailable. Toolchain setup was skipped as requested.
-- Native parity module skips with an explicit toolchain/binding reason; CI requires binding import.
-- No owner-approved acceptance suite, independent review, mutation result or cross-platform proof.
-- No exchange sample, binary parser, optimized pool, native scheduler or Electron packaging.
-- Virtual orders reuse liquidity; the quoter inventory threshold is soft; reports sample frames.
-- Spec remains draft; the full first-release scope is not claimed complete.
+- Native C++20 matching build (`cmake`, `ctest`) and pybind11 binding parity (`tests/test_native.py`) were skipped locally because CMake and a C++ compiler are unavailable on this Windows host; native build and differential parity run in GitHub Linux CI.
+- `results/` eight-seed evaluation and local benchmark timings were not remeasured in this polish pass; existing generated artifacts match `README.md`.
+- No owner-approved acceptance suite, exchange sample, binary parser, native scheduler, or Electron packaging.
 
 ## Known failures and repairs
-- Baseline and final `./verify --fast` are red only because CMake/CTest cannot run; all available steps passed. No native result is claimed.
-- PowerShell cannot execute `./verify` directly and blocks `npm.ps1`; Git Bash runs verify and `npm.cmd` runs frontend commands without setup.
-- New import-validation, stale-load and phone-chart regression tests failed before their fixes and passed afterward.
-- No known failing Python, frontend boundary/output or browser tests remain. The optional native module is skipped with its binding/toolchain reason.
-- No frontend lint script exists; verify reports that step skipped.
-- Full verification was not rerun: native tools remain unavailable. Earlier full evidence also requires protected-path owner review. No dependencies were installed or updated this run.
-- Demo port 5173 must be free. A task-owned Vite child left after browser checks was stopped before the successful demo launch.
-
-## Handoff
-- Build output, dependencies and local tools (`artifacts/`, `node_modules/`, `.venv/`, `dist/`) are gitignored and not committed.
-- Next: owner reviews the draft spec/acceptance scope and protected changes, then completes native/full verification in the devcontainer or CI.
+- Button background-color CSS transition caused a transient mid-transition axe contrast failure during instant dark-to-light theme switching; removed the transition so theme flips are immediate and axe AA passes cleanly.
+- Loading-state browser test previously relied on a 250 ms timer race under parallel workers; replaced with an explicit promise gate for deterministic verification.
+- No failing Python, Node, build, formatting, typecheck, browser, or guard checks remain.
 
 ## Verify
-Latest fast evidence: `artifacts/verify/20261210T235705Z`: docs, hygiene, Python format/lint/types/tests and frontend format/types/tests passed; native build/tests unavailable; node lint skipped.
-Separately measured: `npm.cmd run build`; `npm.cmd test` (7 passed); browser suite (7 passed); final both-theme axe rerun (1 passed); `python -m pytest -q -rs` (48 passed, 1 native skip).
-Earlier full evidence: `artifacts/verify/20261210T190938Z` (native tools / protected label only); not refreshed in this run.
+- `.venv\Scripts\python.exe -m ruff format --check .`: 66 files already formatted
+- `.venv\Scripts\python.exe -m ruff check .`: All checks passed
+- `.venv\Scripts\python.exe -m mypy`: Success, no issues found in 27 source files
+- `.venv\Scripts\python.exe -m pytest -q -rs`: 80 passed, 1 skipped (`tests/test_native.py`, native binding unavailable locally)
+- `.venv\Scripts\python.exe scripts/guard.py docs | hygiene | diff --base origin/main | commits --base origin/main`: all ok
+- `npm.cmd run format:check`: All matched files use Prettier code style
+- `npm.cmd run typecheck`: passed (`tsc --noEmit`)
+- `npm.cmd test`: 15 passed
+- `npm.cmd run build`: passed (`dist/assets/index-DBDXIzhS.css` 16.58 kB, `dist/assets/index-Cp_oNqa7.js` 218.25 kB)
+- `npm.cmd run test:browser`: 14 passed
+- Skipped locally: `cmake -S . -B build`, `cmake --build build`, `ctest --test-dir build`, and native pybind11 parity in `tests/test_native.py` (Linux CI target).

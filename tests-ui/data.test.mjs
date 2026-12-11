@@ -10,7 +10,7 @@ const { outputText } = ts.transpileModule(source, {
     target: ts.ScriptTarget.ESNext,
   },
 });
-const { parseReport } = await import(
+const { format, parseReport, signed, title } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
 );
 const sample = JSON.parse(readFileSync("dashboard/public/demo.json", "utf8"));
@@ -68,4 +68,57 @@ test("report boundary rejects a final summary that differs from the last frame",
   const report = structuredClone(sample);
   report.models[0].fills += 1;
   assert.throws(() => parseReport(report), /Invalid replay summary/);
+});
+
+test("report boundary rejects non-objects, unsupported schemas, and missing arrays", () => {
+  for (const input of [null, undefined, "report", 42]) {
+    assert.throws(() => parseReport(input), /not a Chronos report/);
+  }
+  for (const bad of [
+    { ...sample, schema_version: 2 },
+    { ...sample, classification: "measured" },
+  ]) {
+    assert.throws(() => parseReport(bad), /Unsupported report/);
+  }
+  for (const bad of [
+    { ...sample, frames: null },
+    { ...sample, models: {} },
+  ]) {
+    assert.throws(() => parseReport(bad), /missing replay frames/);
+  }
+});
+
+test("report boundary rejects model ordering, queue rule, hash, and tuple edge cases", () => {
+  for (const edit of [
+    (report) => (report.models = report.models.slice(0, 2)),
+    (report) =>
+      (report.models = [report.models[1], report.models[0], report.models[2]]),
+    (report) => (report.models[0].queue_rule = "exact"),
+    (report) => (report.models[0].book_hash = "35453DAE3E299DD9"),
+    (report) => (report.models[0].latency_ns = -1),
+    (report) => (report.models[0].trades = -1),
+    (report) => (report.models[0].rejected = -1),
+    (report) => (report.models[0].mark_price = -1),
+    (report) => (report.models[0].cash = Number.MAX_SAFE_INTEGER + 1),
+    (report) => (report.frames[0].bids = [[100]]),
+    (report) => (report.frames[0].asks = [[100, 2, 3]]),
+    (report) => (report.frames[0].asks = [[0, 2]]),
+    (report) => (report.frames[0].bids = [[100, 1.5]]),
+    (report) =>
+      (report.frames[0].trades = [{ price: 100, qty: 1, side: "hold" }]),
+    (report) =>
+      (report.frames[0].trades = [{ price: 100, qty: -1, side: "sell" }]),
+  ]) {
+    const report = structuredClone(sample);
+    edit(report);
+    assert.throws(() => parseReport(report), /Invalid/);
+  }
+});
+
+test("display formatters format signed integers and model titles consistently", () => {
+  assert.equal(format(8000), "8,000");
+  assert.equal(signed(248), "+248");
+  assert.equal(signed(0), "0");
+  assert.equal(signed(-627), "-627");
+  assert.equal(title("pessimistic"), "Pessimistic");
 });
