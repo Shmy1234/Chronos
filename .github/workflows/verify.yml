@@ -31,6 +31,14 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
+      - name: Playwright browser
+        if: hashFiles('package.json') != ''
+        timeout-minutes: 10
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
       - name: Rust components
         if: hashFiles('Cargo.toml') != ''
         run: rustup component add rustfmt clippy
@@ -53,13 +61,9 @@ jobs:
           python -m pytest tests/test_native.py -q -rs
       - name: Browser verification
         if: hashFiles('package.json') != ''
-        timeout-minutes: 15
-        env:
-          DEBIAN_FRONTEND: noninteractive
+        timeout-minutes: 10
         run: |
-          npm ci
           npm run build
-          npx playwright install --with-deps chromium
           npm run test:browser
       - name: Upload evidence
         if: always()
