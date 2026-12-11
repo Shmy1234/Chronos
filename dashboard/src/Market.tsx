@@ -9,6 +9,12 @@ export function Depth({ frame }: { frame: Frame }) {
   const rows = Math.max(frame.bids.length, frame.asks.length);
   const spread =
     frame.bids[0] && frame.asks[0] ? frame.asks[0][0] - frame.bids[0][0] : null;
+  const mid =
+    frame.bids[0] && frame.asks[0]
+      ? Math.floor((frame.bids[0][0] + frame.asks[0][0]) / 2)
+      : null;
+  const bidTotal = frame.bids.reduce((sum, level) => sum + level[1], 0);
+  const askTotal = frame.asks.reduce((sum, level) => sum + level[1], 0);
   return (
     <section className="panel depth-panel" aria-labelledby="depth-title">
       <div className="panel-heading">
@@ -16,11 +22,20 @@ export function Depth({ frame }: { frame: Frame }) {
         <span className="eyebrow">SIMULATED</span>
       </div>
       <div className="depth-summary">
-        <span>Spread</span>
-        <strong>
-          {spread === null ? "No two-sided book" : `${format(spread)} ticks`}
-        </strong>
-        <span>Price-time priority</span>
+        <span>
+          Spread{" "}
+          <strong>
+            {spread === null ? "No two-sided book" : `${format(spread)} ticks`}
+          </strong>
+        </span>
+        <span>
+          Mid <strong>{mid === null ? "-" : `${format(mid)} ticks`}</strong>
+        </span>
+        <span className="depth-totals">
+          <span className="buy">{format(bidTotal)}</span>
+          {" / "}
+          <span className="sell">{format(askTotal)}</span> lots
+        </span>
       </div>
       {!rows ? (
         <p className="panel-empty">
@@ -44,7 +59,7 @@ export function Depth({ frame }: { frame: Frame }) {
               const bid = frame.bids[index];
               const ask = frame.asks[index];
               return (
-                <tr key={index}>
+                <tr key={index} className={index === 0 ? "top-level" : ""}>
                   <td className="bid-depth">
                     <span
                       className="depth-fill"
@@ -75,14 +90,20 @@ export function Depth({ frame }: { frame: Frame }) {
 }
 
 export function Tape({ frame }: { frame: Frame }) {
+  const visible = frame.trades.slice(0, 8);
+  const volume = visible.reduce((sum, trade) => sum + trade.qty, 0);
   return (
     <section className="panel tape-panel" aria-labelledby="tape-title">
       <div className="panel-heading">
         <h2 id="tape-title">Trade tape</h2>
         <span className="eyebrow">SIMULATED</span>
       </div>
-      <p className="table-note">Most recent matches · market book only</p>
-      {!frame.trades.length ? (
+      <p className="table-note">
+        {visible.length
+          ? `Latest ${visible.length} of ${format(frame.trades.length)} matches · ${format(volume)} lots · market book`
+          : "Most recent matches · market book only"}
+      </p>
+      {!visible.length ? (
         <p className="panel-empty">
           No trades yet. Advance the replay to see matches.
         </p>
@@ -97,7 +118,7 @@ export function Tape({ frame }: { frame: Frame }) {
             </tr>
           </thead>
           <tbody>
-            {frame.trades.slice(0, 8).map((trade, index) => (
+            {visible.map((trade, index) => (
               <tr key={index}>
                 <td>
                   <span
