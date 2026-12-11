@@ -14,7 +14,7 @@ export function Methodology() {
       </p>
       <div className="method-grid">
         {Object.entries(rules).map(([name, description]) => (
-          <article key={name}>
+          <article key={name} className={name}>
             <h3>{title(name)}</h3>
             <p>{description}</p>
           </article>
