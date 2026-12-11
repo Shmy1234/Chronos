@@ -1,10 +1,8 @@
 # PROGRESS
 
 ## Current state
-V1 showcase works locally on `agent/v01-base`; all finish edits remain uncommitted.
-Git metadata and the external `.factory` directory are read-only by task instruction.
-No commit, push, branch change, push-script write or external state write was attempted in this run.
-The existing uncommitted work is inventoried first in root `COMMIT_PLAN.txt`; subsequent entries cover this run.
+V1 showcase works locally and is committed on `agent/v01-base` in small logical commits, ready for push and review.
+The PR body draft is `handoff/chronos-finish-pr-body.md`.
 
 ## Works and measured checks
 - Seeded log generation, deterministic price-time matching and strategy replay.
@@ -43,10 +41,8 @@ The existing uncommitted work is inventoried first in root `COMMIT_PLAN.txt`; su
 - Demo port 5173 must be free. A task-owned Vite child left after browser checks was stopped before the successful demo launch.
 
 ## Handoff
-- `COMMIT_PLAN.txt` covers every changed/new file in ordered logical groups, including all pre-existing edits. Build output, dependencies and local tools remain ignored.
-- `handoff/commit-plan.md` explains the current read-only handoff; `handoff/chronos-finish-pr-body.md` is a local review draft with the verify summary.
-- Existing protected files and the older handoff push script were not edited during this run.
-- Next: owner reviews the draft spec/acceptance scope and protected changes, then completes native/full verification before committing or publishing.
+- Build output, dependencies and local tools (`artifacts/`, `node_modules/`, `.venv/`, `dist/`) are gitignored and not committed.
+- Next: owner reviews the draft spec/acceptance scope and protected changes, then completes native/full verification in the devcontainer or CI.
 
 ## Verify
 Latest fast evidence: `artifacts/verify/20261210T235705Z`: docs, hygiene, Python format/lint/types/tests and frontend format/types/tests passed; native build/tests unavailable; node lint skipped.

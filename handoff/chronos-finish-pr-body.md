@@ -15,7 +15,7 @@ Validation:
 
 Limits: synthetic single-instrument data, shared Python scheduler/broker, virtual liquidity reuse, soft inventory threshold, sampled frames, no exchange sample or Electron packaging. Native compilation/parity, mutation testing and independent verification are not claimed.
 
-Protected changes already present at session start: frontend manifests/lockfile, development requirements and native/browser CI steps. No protected path or acceptance test was edited during this run. All work remains uncommitted on the original task branch; root `COMMIT_PLAN.txt` lists the logical changes. This body is a local review draft; no PR was created or updated.
+Protected changes already present at session start: frontend manifests/lockfile, development requirements and native/browser CI steps. No protected path or acceptance test was edited during this run. The work is committed on `agent/v01-base` in small logical commits.
 
 Latest local fast-check summary (artifacts/verify/20261210T235705Z):
 
