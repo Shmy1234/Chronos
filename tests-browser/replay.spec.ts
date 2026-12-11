@@ -60,14 +60,19 @@ test("mobile view fits the viewport and supports replay", async ({ page }) => {
 test("loading, missing report and empty report states are usable", async ({
   page,
 }) => {
+  let releaseMissing!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    releaseMissing = resolve;
+  });
   await page.route("**/demo.json", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await gate;
     await route.fulfill({ status: 404 });
   });
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(
     page.getByRole("heading", { name: "Loading the replay" }),
   ).toBeVisible();
+  releaseMissing();
   await expect(page.getByRole("alert")).toContainText("could not load");
   await page.unroute("**/demo.json");
   await page.getByRole("button", { name: "Reload sample" }).click();
@@ -225,5 +230,100 @@ test("switching across all three models updates cards, legend, and execution len
     await expect(legendBtn).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".assumptions-panel")).toContainText(item.rule);
     await expect(page.locator(".assumptions-panel")).toContainText(item.fills);
+  }
+});
+
+test("order book depth and trade tape update across replay frames", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
+  const depth = page.locator(".depth-panel");
+  const tape = page.locator(".tape-panel");
+  const endDepthText = await depth.locator("tbody").innerText();
+  const endTapeText = await tape.innerText();
+  await expect(depth).toContainText("Spread");
+  await expect(depth).toContainText("Mid");
+  await expect(tape.locator("tbody tr")).toHaveCount(8);
+  await page.keyboard.press("Home");
+  await expect(page).toHaveURL(/event=40/);
+  const startDepthText = await depth.locator("tbody").innerText();
+  const startTapeText = await tape.innerText();
+  expect(startDepthText).not.toEqual(endDepthText);
+  expect(startTapeText).not.toEqual(endTapeText);
+  await page.getByRole("button", { name: "Jump to end" }).click();
+  await expect(page).toHaveURL(/event=8000/);
+  await expect
+    .poll(() => depth.locator("tbody").innerText())
+    .toBe(endDepthText);
+});
+
+test("deep-link URL preserves model, event, theme, speed, and view across reload", async ({
+  page,
+}) => {
+  await page.goto(
+    "/?model=optimistic&event=160&view=replay&theme=light&speed=2",
+  );
+  await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
+  await expect(page).toHaveURL(/model=optimistic/);
+  await expect(page).toHaveURL(/event=160/);
+  await expect(page).toHaveURL(/theme=light/);
+  await expect(page).toHaveURL(/speed=2/);
+  expect(
+    await page.evaluate(() => document.documentElement.dataset.theme),
+  ).toBe("light");
+  await expect(page.locator("select")).toHaveValue("2");
+  await expect(
+    page.getByRole("button", { name: /Optimistic.*0 us modeled/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.dataset.theme),
+  ).toBe("light");
+  await expect(page).toHaveURL(/event=160/);
+  await expect(page.locator("select")).toHaveValue("2");
+  await page.getByRole("button", { name: "Methodology" }).click();
+  await expect(page).toHaveURL(/view=methodology/);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Behind every fill." }),
+  ).toBeVisible();
+});
+
+test("import validation rejects syntax, accounting, and summary errors with recovery", async ({
+  page,
+}) => {
+  const sample = JSON.parse(
+    await readFile("dashboard/public/demo.json", "utf8"),
+  );
+  const badAccounting = structuredClone(sample);
+  badAccounting.models[0].pnl += 5;
+  const badSummary = structuredClone(sample);
+  badSummary.models[1].fills += 1;
+  const payloads = [
+    { name: "syntax.json", body: "{not valid json", match: /JSON|Unexpected/i },
+    {
+      name: "accounting.json",
+      body: JSON.stringify(badAccounting),
+      match: /Invalid model results/,
+    },
+    {
+      name: "summary.json",
+      body: JSON.stringify(badSummary),
+      match: /Invalid replay summary/,
+    },
+  ];
+  await page.goto("/");
+  await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
+  for (const item of payloads) {
+    await page.getByLabel("Import comparison report").setInputFiles({
+      name: item.name,
+      mimeType: "application/json",
+      buffer: Buffer.from(item.body),
+    });
+    await expect(page.getByRole("alert")).toContainText(item.match);
+    await page.getByRole("button", { name: "Reload sample" }).click();
+    await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
   }
 });
