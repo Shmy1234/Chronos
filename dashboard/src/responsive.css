@@ -95,6 +95,7 @@
   }
   .header-actions {
     gap: 8px;
+    flex-wrap: wrap;
   }
   .header-actions button,
   .source-link {
@@ -171,20 +172,20 @@
     display: block;
   }
   .speed-control {
-    margin-left: 3px;
-    gap: 4px;
-  }
-  .playback-buttons {
+    margin-left: 0;
     gap: 5px;
   }
+  .playback-buttons {
+    gap: 6px;
+  }
   .playback-buttons button {
-    padding: 5px 8px;
+    padding: 5px 9px;
   }
   .transport .play-button {
-    min-width: 85px;
+    min-width: 88px;
   }
   .chart-legend {
-    gap: 12px;
+    gap: 6px;
     font-size: 10px;
   }
   .panel-heading {
@@ -224,6 +225,16 @@
   }
   .methodology {
     padding: 20px;
+  }
+}
+@media (max-width: 420px) {
+  th,
+  td {
+    padding-inline: 8px;
+    font-size: 10px;
+  }
+  .pnl-number {
+    font-size: 24px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

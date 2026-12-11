@@ -39,6 +39,7 @@
 .playback-buttons {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 7px;
 }
 .playback-buttons button {
@@ -78,14 +79,19 @@ select {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   padding: 13px 20px;
   color: var(--muted);
   font-size: 10px;
-  gap: 10px;
+  gap: 8px 12px;
 }
 .depth-summary strong {
   font: 11px var(--mono);
   color: var(--text);
+  margin-left: 5px;
+}
+.depth-totals {
+  font-family: var(--mono);
 }
 .table-note {
   font-size: 10px;
@@ -123,6 +129,12 @@ table th:first-child {
 }
 .depth-table td:nth-child(2) {
   border-right: 1px solid var(--border);
+}
+.depth-table tr.top-level {
+  background: color-mix(in srgb, var(--raised) 55%, transparent);
+}
+.depth-table tr.top-level td {
+  font-weight: 600;
 }
 .depth-fill {
   position: absolute;
