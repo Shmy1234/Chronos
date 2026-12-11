@@ -67,9 +67,16 @@ export function useReplay() {
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = light ? "light" : "dark";
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", light ? "#f3efe7" : "#111821");
   }, [light]);
   useEffect(() => {
     if (!playing || !report) return;
+    function onVisibilityChange() {
+      if (document.hidden) setPlaying(false);
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
     const timer = window.setInterval(() => {
       setIndex((current) => {
         if (current >= report.frames.length - 1) {
@@ -79,7 +86,10 @@ export function useReplay() {
         return current + 1;
       });
     }, 160 / speed);
-    return () => window.clearInterval(timer);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.clearInterval(timer);
+    };
   }, [playing, speed, report]);
   useEffect(() => {
     if (!frame) return;
