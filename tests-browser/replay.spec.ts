@@ -151,3 +151,79 @@ test("exported reports can be imported during a pending sample load", async ({
   await (await sampleFinished).finished();
   await expect(page.getByText("imported log", { exact: true })).toBeVisible();
 });
+
+test("keyboard shortcuts control playback, stepping, and execution model selection", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
+  await page.keyboard.press("Home");
+  await expect(page).toHaveURL(/event=40/);
+  await page.keyboard.press("ArrowRight");
+  await expect(page).toHaveURL(/event=80/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(page).toHaveURL(/event=40/);
+  await page.keyboard.press("End");
+  await expect(page).toHaveURL(/event=8000/);
+  await page.keyboard.press("1");
+  await expect(page).toHaveURL(/model=optimistic/);
+  await expect(page.locator(".assumptions-panel")).toContainText(
+    "Ignore queue",
+  );
+  await page.keyboard.press("3");
+  await expect(page).toHaveURL(/model=pessimistic/);
+  await expect(page.locator(".assumptions-panel")).toContainText(
+    "Initial queue volume",
+  );
+  await page.keyboard.press("2");
+  await expect(page).toHaveURL(/model=realistic/);
+  await expect(page.locator(".assumptions-panel")).toContainText(
+    "Arrival sequence",
+  );
+  await page.keyboard.press("Space");
+  await expect(
+    page.getByRole("button", { name: "Pause", exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(
+    page.getByRole("button", { name: "Play replay", exact: true }),
+  ).toBeVisible();
+});
+
+test("switching across all three models updates cards, legend, and execution lens", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
+  const cases = [
+    {
+      card: /Optimistic.*0 us modeled/,
+      legend: "Optimistic",
+      rule: "Ignore queue",
+      fills: "943",
+    },
+    {
+      card: /Realistic.*100 us modeled/,
+      legend: "Realistic",
+      rule: "Arrival sequence",
+      fills: "187",
+    },
+    {
+      card: /Pessimistic.*500 us modeled/,
+      legend: "Pessimistic",
+      rule: "Initial queue volume",
+      fills: "348",
+    },
+  ];
+  for (const item of cases) {
+    const card = page.getByRole("button", { name: item.card });
+    await card.click();
+    await expect(card).toHaveAttribute("aria-pressed", "true");
+    const legendBtn = page
+      .getByRole("group", { name: "Series legend" })
+      .getByRole("button", { name: item.legend, exact: true });
+    await expect(legendBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".assumptions-panel")).toContainText(item.rule);
+    await expect(page.locator(".assumptions-panel")).toContainText(item.fills);
+  }
+});
