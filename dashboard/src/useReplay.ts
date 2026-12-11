@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { parseReport, type ModelName, type Report } from "./data";
+import { mapShortcut } from "./shortcuts";
 import {
   buildQueryString,
   readQueryState,
@@ -91,6 +92,43 @@ export function useReplay() {
     });
     history.replaceState(null, "", `${location.pathname}?${query}`);
   }, [frame, selected, view, light, speed]);
+  useEffect(() => {
+    if (!report || report.frames.length === 0 || view !== "replay") return;
+    const last = report.frames.length - 1;
+    function onKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const action = mapShortcut({
+        key: event.key,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        altKey: event.altKey,
+        targetTag: target?.tagName,
+        isContentEditable: target?.isContentEditable,
+      });
+      if (!action) return;
+      event.preventDefault();
+      if (action.type === "select-model") {
+        setSelected(action.model);
+      } else if (action.type === "jump") {
+        setPlaying(false);
+        setIndex(action.target === "start" ? 0 : last);
+      } else if (action.type === "step") {
+        setPlaying(false);
+        setIndex((current) =>
+          Math.max(0, Math.min(last, current + action.delta)),
+        );
+      } else {
+        setPlaying((current) => {
+          if (!current) {
+            setIndex((frameIndex) => (frameIndex >= last ? 0 : frameIndex));
+          }
+          return !current;
+        });
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [report, view]);
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];

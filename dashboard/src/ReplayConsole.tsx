@@ -166,6 +166,7 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
           <div className="playback-buttons">
             <button
               aria-label="Restart replay"
+              title="First frame (Home)"
               onClick={() => {
                 setIndex(0);
                 setPlaying(false);
@@ -174,7 +175,19 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
               ↺
             </button>
             <button
+              aria-label="Previous frame"
+              title="Previous frame (Left Arrow)"
+              disabled={index <= 0}
+              onClick={() => {
+                setIndex((current) => Math.max(0, current - 1));
+                setPlaying(false);
+              }}
+            >
+              ← Prev
+            </button>
+            <button
               className="primary play-button"
+              title="Play or pause (Space)"
               onClick={() => {
                 if (index === report.frames.length - 1) setIndex(0);
                 setPlaying((current) => !current);
@@ -184,13 +197,27 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
             </button>
             <button
               aria-label="Next frame"
+              title="Next frame (Right Arrow)"
               disabled={index >= report.frames.length - 1}
               onClick={() => {
-                setIndex((current) => current + 1);
+                setIndex((current) =>
+                  Math.min(report.frames.length - 1, current + 1),
+                );
                 setPlaying(false);
               }}
             >
               Step →
+            </button>
+            <button
+              aria-label="Jump to end"
+              title="Final frame (End)"
+              disabled={index >= report.frames.length - 1}
+              onClick={() => {
+                setIndex(report.frames.length - 1);
+                setPlaying(false);
+              }}
+            >
+              ⇥
             </button>
             <label className="speed-control">
               Speed{" "}
@@ -206,7 +233,8 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
             </label>
           </div>
           <span className="transport-caption">
-            Scrub to inspect depth, trades and model outcomes.
+            <kbd>Space</kbd> play · <kbd>←</kbd>/<kbd>→</kbd> step ·{" "}
+            <kbd>Home</kbd>/<kbd>End</kbd> · <kbd>1</kbd>–<kbd>3</kbd> model
           </span>
         </div>
       </section>
