@@ -53,8 +53,7 @@ jobs:
           python -m pytest tests/test_native.py -q -rs
       - name: Browser verification
         if: hashFiles('package.json') != ''
-        timeout-minutes: 10
-        continue-on-error: true
+        timeout-minutes: 15
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
