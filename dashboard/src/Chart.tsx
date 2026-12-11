@@ -1,0 +1,129 @@
+import { useEffect, useRef, useState } from "react";
+import { format, title, type Frame, type ModelName } from "./data";
+
+const names: ModelName[] = ["optimistic", "realistic", "pessimistic"];
+
+export function Chart({
+  frames,
+  index,
+  selected,
+}: {
+  frames: Frame[];
+  index: number;
+  selected: ModelName;
+}) {
+  const container = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(870);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      setWidth(Math.max(240, entry.contentRect.width));
+    });
+    if (container.current) observer.observe(container.current);
+    return () => observer.disconnect();
+  }, []);
+  const { low, high } = frames.reduce(
+    (range, frame) =>
+      frame.models.reduce(
+        (result, model) => ({
+          low: Math.min(result.low, model.pnl),
+          high: Math.max(result.high, model.pnl),
+        }),
+        range,
+      ),
+    { low: 0, high: 1 },
+  );
+  const padding = Math.max(4, (high - low) * 0.12);
+  const minimum = low - padding;
+  const maximum = high + padding;
+  const y = (value: number) =>
+    212 - ((value - minimum) / (maximum - minimum)) * 180;
+  const duration = frames.at(-1)?.ts_ns ?? 0;
+  const plotWidth = width - 80;
+  const timeSteps = width < 440 ? 2 : 4;
+  const x = (point: number) =>
+    60 + ((frames[point]?.ts_ns ?? 0) / Math.max(1, duration)) * plotWidth;
+  return (
+    <div className="chart-wrap" ref={container}>
+      <svg
+        viewBox={`0 0 ${width} 262`}
+        role="img"
+        aria-label="Simulated strategy P&L over replay time. Three execution models share the same synthetic event log."
+      >
+        {[0, 1, 2, 3, 4].map((step) => {
+          const value = minimum + ((maximum - minimum) * step) / 4;
+          return (
+            <g key={step}>
+              <line
+                x1="60"
+                x2={width - 20}
+                y1={y(value)}
+                y2={y(value)}
+                className="grid-line"
+              />
+              <text x="47" y={y(value) + 4} textAnchor="end">
+                {format(Math.round(value))}
+              </text>
+            </g>
+          );
+        })}
+        <line
+          x1="60"
+          x2={width - 20}
+          y1={y(0)}
+          y2={y(0)}
+          className="zero-line"
+        />
+        {names.map((name, modelIndex) => (
+          <polyline
+            key={name}
+            fill="none"
+            className={`series ${name} ${selected === name ? "selected" : ""}`}
+            points={frames
+              .map(
+                (frame, point) =>
+                  `${x(point)},${y(frame.models[modelIndex].pnl)}`,
+              )
+              .join(" ")}
+          />
+        ))}
+        <line
+          x1={x(index)}
+          x2={x(index)}
+          y1="20"
+          y2="216"
+          className="cursor-line"
+        />
+        {frames[index]?.models.map((model) => (
+          <circle
+            key={model.name}
+            cx={x(index)}
+            cy={y(model.pnl)}
+            r={selected === model.name ? 5 : 3}
+            className={`point ${model.name}`}
+          />
+        ))}
+        {Array.from({ length: timeSteps + 1 }, (_, step) => (
+          <text
+            key={step}
+            x={60 + (step / timeSteps) * plotWidth}
+            y="239"
+            textAnchor="middle"
+          >
+            {(((duration / 1e6) * step) / timeSteps).toFixed(0)} ms
+          </text>
+        ))}
+        <text x={60 + plotWidth / 2} y="260" textAnchor="middle">
+          Simulated elapsed time (ms)
+        </text>
+      </svg>
+      <div className="chart-legend">
+        {names.map((name) => (
+          <span key={name}>
+            <i className={`swatch ${name}`} />
+            {title(name)}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}

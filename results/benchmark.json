@@ -1,0 +1,46 @@
+{
+  "classification": "measured",
+  "engine": "reference",
+  "events": 8000,
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "parse": {
+    "classification": "measured",
+    "samples_ns": [
+      19945100,
+      21939000,
+      23133700,
+      20554400,
+      24667200
+    ],
+    "median_ns": 21939000,
+    "min_ns": 19945100,
+    "max_ns": 24667200
+  },
+  "matching_replay": {
+    "classification": "measured",
+    "samples_ns": [
+      30575700,
+      31601900,
+      30446000,
+      29787800,
+      30211100
+    ],
+    "median_ns": 30446000,
+    "min_ns": 29787800,
+    "max_ns": 31601900
+  },
+  "end_to_end_one_model": {
+    "classification": "measured",
+    "samples_ns": [
+      95737200,
+      88882500,
+      109676900,
+      105070500,
+      101443600
+    ],
+    "median_ns": 101443600,
+    "min_ns": 88882500,
+    "max_ns": 109676900
+  }
+}

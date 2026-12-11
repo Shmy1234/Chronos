@@ -11,8 +11,8 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +31,14 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
+      - name: Playwright browser
+        if: hashFiles('package.json') != ''
+        timeout-minutes: 10
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
       - name: Rust components
         if: hashFiles('Cargo.toml') != ''
         run: rustup component add rustfmt clippy
@@ -44,6 +52,19 @@ jobs:
           GUARD_ALLOW_PROTECTED: ${{ contains(github.event.pull_request.labels.*.name, 'protected-change') && '1' || '0' }}
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then ./verify --full; else ./verify --fast; fi
+      - name: Native reference parity
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+          python -c "import chronos._chronos_native"
+          python -m pytest tests/test_native.py -q -rs
+      - name: Browser verification
+        if: hashFiles('package.json') != ''
+        timeout-minutes: 10
+        run: |
+          npm run build
+          npm run test:browser
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
