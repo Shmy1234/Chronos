@@ -109,7 +109,9 @@ export function Chart({
             key={step}
             x={60 + (step / timeSteps) * plotWidth}
             y="239"
-            textAnchor="middle"
+            textAnchor={
+              step === 0 ? "start" : step === timeSteps ? "end" : "middle"
+            }
           >
             {(((duration / 1e6) * step) / timeSteps).toFixed(0)} ms
           </text>

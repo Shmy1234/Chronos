@@ -25,7 +25,9 @@ export function Depth({ frame }: { frame: Frame }) {
         <span>
           Spread{" "}
           <strong>
-            {spread === null ? "No two-sided book" : `${format(spread)} ticks`}
+            {spread === null
+              ? "No two-sided book"
+              : `${format(spread)} ${spread === 1 ? "tick" : "ticks"}`}
           </strong>
         </span>
         <span>

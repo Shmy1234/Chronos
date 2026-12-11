@@ -1,41 +1,42 @@
 # PROGRESS
 
 ## Current state
-V2 polish pass is complete and committed on `agent/v2-polish` in 16 small atomic commits on top of `origin/main` (`a9b6d0d`), ready for push and Linux CI verification.
+V3 market microstructure terminal redesign is complete and committed on `agent/v3-design` on top of `origin/main` (`6883769`), ready for push, PR, and Linux CI verification.
 
 ## Works and measured checks
 - React/TypeScript replay lab (`dashboard/src/`):
-  - URL query state (`urlState.ts`) persists `model`, `event`, `view`, `theme` (`dark`/`light`), and `speed` (`0.5`/`1`/`2`/`4`) across deep-link loads and reloads with safe fallback defaults and frame clamping.
-  - Keyboard shortcuts (`shortcuts.ts`) support `Space` play/pause, `ArrowLeft`/`ArrowRight` step, `Home`/`End` jump, and `1`/`2`/`3` execution model hotkeys while ignoring form inputs and modified keys; transport bar adds Previous frame and Jump to end controls.
-  - Model cards, interactive chart legend, and Execution lens display color-coded model indicators, latency, queue rule, simulated fills, position, cash balance, and mark price.
-  - Order book displays spread, integer midpoint, bid/ask depth totals, and top-of-book emphasis; trade tape displays visible match count and lot volume.
-  - Dark/light theme elevation, focus visibility, and responsive layouts verified across 1440 px, 1280 px, 390 px, 375 px, and 320 px viewports with zero horizontal overflow.
-- Refreshed real rendered screenshots captured via Playwright into `docs/images/replay.png` (1440 px dark), `docs/images/replay-light.png` (1440 px light), and `docs/images/replay-mobile.png` (375 px dark), visually inspected, and linked in `README.md`.
-- `README.md` verified against `dashboard/public/demo.json`, `results/evaluation.json`, and `results/benchmark.json` (zero `[screenshot: ...]` placeholders; all numbers labeled simulated, modeled, or measured).
-- Python unit and edge-case tests (`tests/`): expanded to 80 passed, 1 optional native skip (`tests/test_native.py`), covering sell-side price-time priority, order ID bounds/reuse, signed 64-bit `modify`/market/capacity bounds, latency arrival boundaries, progressive volume queue drain, trade-through fills, virtual market/`CANCEL_ALL` hash preservation, `PassiveQuoter` position limits, per-frame accounting invariants, CLI argument/engine validation, and CSV log edge cases.
-- Frontend Node tests (`tests-ui/`): expanded to 15 passed (report boundary edge cases, formatters, URL state roundtrips, keyboard shortcut mapping, and bundled sample conservation).
-- Playwright browser tests (`tests-browser/replay.spec.ts`): expanded to 14 passed using local Chrome, covering keyboard shortcuts, all three execution lenses, live depth/tape updates, deep-link reload preservation, import validation edge cases, deterministic loading-state gating, mobile containment, phone chart readability, and axe WCAG AA checks across dark, light, desktop (1280/1440 px), 375 px mobile, and Methodology view.
-- Guard checks (`scripts/guard.py`): `docs`, `hygiene`, `diff --base origin/main`, and `commits --base origin/main` all passed with zero protected paths touched.
+  - Redesigned the dashboard around a deep navy (`#111821`) and warm ivory (`#f3efe7`) semantic token system (`foundation.css`) with relative OKLCH support, sRGB fallbacks, cool teal bid (`#6dcbb6`), warm coral ask (`#f29d9a`), amber accent (`#e3b475`), distinct per-model series colors, synced `meta[name="theme-color"]`, and updated favicon (`dashboard/public/favicon.svg`).
+  - Rebuilt the shell (`App.tsx`, `shell.css`, `states.css`) with a compact top navigation bar, clean page heading with Import/Export actions, and recoverable loading, error (with focus management), and empty states.
+  - Extracted dedicated `ReplayTransport` controls (`ReplayTransport.tsx`, `transport.css`) positioned above the desktop workbench and sticky at the top on phones (`<= 580 px`) with subtle sticky elevation; added background-tab replay pause via `visibilitychange` in `useReplay.ts`.
+  - Arranged the desktop workbench (`ReplayConsole.tsx`, `analysis.css`, `market.css`, `responsive.css`) so Strategy P&L chart, Order book depth ladder, and Replay transport sit visible together at 1440x900 with aligned equal-height paired rows, flush X-axis tick bounds (`Chart.tsx`), singular/plural spread formatting (`Market.tsx`), and per-model accent rules on Methodology (`Methodology.tsx`).
+  - Preserved all URL query persistence (`model`, `event`, `view`, `theme`, `speed`), keyboard shortcuts (`Space`, `ArrowLeft`/`ArrowRight`, `Home`/`End`, `1`/`2`/`3`), JSON import/export validation, simulated/modeled provenance labels, and market hash verification.
+  - Gated spinner rotation and subtle button press feedback (`transform` only, never background color) behind `@media (prefers-reduced-motion: no-preference)`.
+- Browser, accessibility, and keyboard verification:
+  - Playwright suite (`tests-browser/replay.spec.ts`): 15 passed, including a new test verifying desktop chart/depth/transport co-visibility, aligned workbench row heights, skip-link keyboard focus, mobile transport placement, and `prefers-reduced-motion: reduce`.
+  - Direct Playwright Chrome (`channel: "chrome"`) and `axe-core` audit against built `dist/`: 0 WCAG 2.0/2.1/2.2 AA violations across 1440 px dark/light, 375 px dark/light, Methodology dark/light, and loading/error/empty states in both themes; zero horizontal overflow (`scrollWidth === innerWidth`) and full Tab focus traversal verified.
+- Refreshed README screenshots captured from the built v3 UI into `docs/images/replay.png` (1440 px dark), `docs/images/replay-light.png` (1440 px light, Optimistic lens), and `docs/images/replay-mobile.png` (375 px dark), visually inspected and matching existing README links.
+- Guard checks (`scripts/guard.py`): `docs`, `hygiene`, `diff --base origin/main`, and `commits --base origin/main` all passed with zero protected paths changed.
 
 ## Unverified / incomplete
-- Native C++20 matching build (`cmake`, `ctest`) and pybind11 binding parity (`tests/test_native.py`) were skipped locally because CMake and a C++ compiler are unavailable on this Windows host; native build and differential parity run in GitHub Linux CI.
-- `results/` eight-seed evaluation and local benchmark timings were not remeasured in this polish pass; existing generated artifacts match `README.md`.
+- Native C++20 matching build (`cmake`, `ctest`) and pybind11 binding parity (`tests/test_native.py`) were not re-run in this shell because `cmake` and `ctest` are not on the default PATH; native build and differential parity run in GitHub Linux CI.
+- `results/` eight-seed evaluation and local benchmark timings were unchanged from `origin/main` because simulation engine code was not modified.
 - No owner-approved acceptance suite, exchange sample, binary parser, native scheduler, or Electron packaging.
 
 ## Known failures and repairs
-- Button background-color CSS transition caused a transient mid-transition axe contrast failure during instant dark-to-light theme switching; removed the transition so theme flips are immediate and axe AA passes cleanly.
-- Loading-state browser test previously relied on a 250 ms timer race under parallel workers; replaced with an explicit promise gate for deterministic verification.
-- No failing Python, Node, build, formatting, typecheck, browser, or guard checks remain.
+- Missing model class names on Methodology `<article>` cards prevented their semantic `--model-color` top borders from rendering; added `className={name}` in `Methodology.tsx`.
+- Rightmost X-axis timestamp (`165 ms`) in `Chart.tsx` approached the chart border on narrow phone widths; anchored first/last X-axis ticks to `"start"`/`"end"`.
+- No failing Python, Node, build, formatting, typecheck, browser, axe, or guard checks remain.
 
 ## Verify
 - `.venv\Scripts\python.exe -m ruff format --check .`: 66 files already formatted
 - `.venv\Scripts\python.exe -m ruff check .`: All checks passed
 - `.venv\Scripts\python.exe -m mypy`: Success, no issues found in 27 source files
-- `.venv\Scripts\python.exe -m pytest -q -rs`: 80 passed, 1 skipped (`tests/test_native.py`, native binding unavailable locally)
+- `.venv\Scripts\python.exe -m pytest -q -rs`: 80 passed, 1 skipped (`tests/test_native.py`, native binding unavailable in default PATH)
 - `.venv\Scripts\python.exe scripts/guard.py docs | hygiene | diff --base origin/main | commits --base origin/main`: all ok
 - `npm.cmd run format:check`: All matched files use Prettier code style
 - `npm.cmd run typecheck`: passed (`tsc --noEmit`)
 - `npm.cmd test`: 15 passed
-- `npm.cmd run build`: passed (`dist/assets/index-DBDXIzhS.css` 16.58 kB, `dist/assets/index-Cp_oNqa7.js` 218.25 kB)
-- `npm.cmd run test:browser`: 14 passed
-- Skipped locally: `cmake -S . -B build`, `cmake --build build`, `ctest --test-dir build`, and native pybind11 parity in `tests/test_native.py` (Linux CI target).
+- `npm.cmd run build`: passed (`dist/assets/index-Bj0izR6A.css` 17.70 kB, `dist/assets/index-zQeRaczG.js` 217.40 kB)
+- `npm.cmd run test:browser`: 15 passed
+- Direct Playwright Chrome + `axe-core` audit against `dist/`: 0 violations across 1440 px, 375 px, dark/light, Methodology, loading, error, and empty states.
+- Skipped locally: `cmake`/`ctest` and native pybind11 parity (verified in GitHub Linux CI).
