@@ -18,7 +18,6 @@ test("query parser returns safe defaults for empty and invalid parameters", () =
   assert.deepEqual(readQueryState(""), {
     model: "realistic",
     view: "replay",
-    light: false,
     speed: 1,
     event: null,
   });
@@ -27,7 +26,6 @@ test("query parser returns safe defaults for empty and invalid parameters", () =
     {
       model: "realistic",
       view: "replay",
-      light: false,
       speed: 1,
       event: null,
     },
@@ -36,19 +34,17 @@ test("query parser returns safe defaults for empty and invalid parameters", () =
   assert.equal(readQueryState("?event=9007199254740993").event, null);
 });
 
-test("query builder round-trips model, event, view, theme, and speed", () => {
+test("query builder round-trips model, event, view, and speed", () => {
   const query = buildQueryString({
     model: "optimistic",
     event: 320,
     view: "methodology",
-    light: true,
     speed: 4,
   });
   assert.deepEqual(readQueryState(`?${query}`), {
     model: "optimistic",
     event: 320,
     view: "methodology",
-    light: true,
     speed: 4,
   });
 });
