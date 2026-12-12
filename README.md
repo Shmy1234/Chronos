@@ -7,7 +7,7 @@ python -m pip install .
 chronos desktop
 ```
 
-Step with Left and Right, toggle playback with Space, drag the seek bar, or click the P&L chart. Event 4 fills the cheaper offer first, then the earlier of two equal-price orders, leaving three lots on order 2. Event 5 cancels the remainder. Event 6 deliberately repeats the cancellation and shows UNKNOWN_ORDER. Use Open CSV for a local log (invalid files preserve the active replay) or Sample to return to the built-in fixture. First difference jumps to the earliest sampled disagreement in simulated fills, position or P&L.
+Step with Left and Right, toggle playback with Space, drag the seek bar, or click the P&L chart. Event 4 fills the cheaper offer first, then the earlier of two equal-price orders, leaving three lots on order 2. Event 5 cancels the remainder. Event 6 deliberately repeats the cancellation and shows UNKNOWN_ORDER. Use Open CSV for a local log (loads asynchronously with a Cancel button; invalid files preserve the active replay) or Sample to return to the built-in fixture. First difference jumps to the earliest sampled disagreement in simulated fills, position or P&L.
 
 ## CLI
 

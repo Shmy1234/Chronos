@@ -1,4 +1,7 @@
+import os
+import threading
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from chronos.log_io import read_log
@@ -157,12 +160,52 @@ def screen(report: ComparisonReport, index: int) -> str:
     return "\n".join(lines)
 
 
+@dataclass
+class LoadTask:
+    cancel_event: threading.Event
+    done_event: threading.Event
+    report: ComparisonReport | None = None
+    error: str | None = None
+
+    def cancel(self) -> None:
+        self.cancel_event.set()
+
+    @property
+    def cancelled(self) -> bool:
+        return self.cancel_event.is_set()
+
+    @property
+    def done(self) -> bool:
+        return self.done_event.is_set()
+
+
+def start_async_load(loader: Callable[[], ComparisonReport]) -> LoadTask:
+    task = LoadTask(cancel_event=threading.Event(), done_event=threading.Event())
+
+    def worker() -> None:
+        try:
+            loaded = loader()
+        except (OSError, ValueError) as error:
+            if not task.cancel_event.is_set():
+                task.error = str(error)
+        else:
+            if not task.cancel_event.is_set():
+                task.report = loaded
+        finally:
+            task.done_event.set()
+
+    threading.Thread(target=worker, daemon=True).start()
+    return task
+
+
 class DesktopApp:
     def __init__(self, root: "tk.Tk", report: ComparisonReport, engine: str) -> None:
         self.root = root
         self.engine = engine
         self.controller = ReplayController(report)
         self._after_id: str | None = None
+        self._poll_id: str | None = None
+        self._load_task: LoadTask | None = None
         self._syncing_scale = False
 
         self.root.title("Chronos  |  Simulated replay")
@@ -170,6 +213,10 @@ class DesktopApp:
         bar.pack(fill="x")
         ttk.Button(bar, text="Open CSV", command=self.choose).pack(side="left")
         ttk.Button(bar, text="Sample", command=self.load_sample).pack(side="left", padx=(6, 0))
+        self.cancel_button = ttk.Button(
+            bar, text="Cancel", command=self.cancel_load, state="disabled"
+        )
+        self.cancel_button.pack(side="left", padx=(6, 0))
         self.play_button = ttk.Button(bar, text="Play", command=self.toggle_play)
         self.play_button.pack(side="left", padx=6)
         self.previous = ttk.Button(
@@ -222,6 +269,63 @@ class DesktopApp:
         if self._after_id is not None:
             self.root.after_cancel(self._after_id)
             self._after_id = None
+
+    def _cancel_poll(self) -> None:
+        if self._poll_id is not None:
+            self.root.after_cancel(self._poll_id)
+            self._poll_id = None
+
+    def cancel_load(self) -> None:
+        self._cancel_poll()
+        if self._load_task is not None:
+            self._load_task.cancel()
+            self._load_task = None
+        self.cancel_button.configure(state="disabled")
+        self.controller.last_error = "Load cancelled"
+        self.show(self.controller.index)
+
+    def load_async(
+        self,
+        loader: Callable[[], ComparisonReport],
+        label: str = "log",
+        *,
+        notify_error: bool = True,
+    ) -> LoadTask:
+        self._cancel_timer()
+        self._cancel_poll()
+        if self._load_task is not None:
+            self._load_task.cancel()
+        self.controller.playing = False
+        self.play_button.configure(text="Play")
+        self.cancel_button.configure(state="normal")
+        self.status_label.configure(text=f"Loading {label}...")
+        task = start_async_load(loader)
+        self._load_task = task
+        self._poll_id = self.root.after(25, lambda: self._poll_load(notify_error))
+        return task
+
+    def _poll_load(self, notify_error: bool) -> None:
+        self._poll_id = None
+        task = self._load_task
+        if task is None or task.cancelled:
+            self.cancel_button.configure(state="disabled")
+            return
+        if not task.done:
+            self._poll_id = self.root.after(25, lambda: self._poll_load(notify_error))
+            return
+        self._load_task = None
+        self.cancel_button.configure(state="disabled")
+        if task.error is not None:
+            self.controller.last_error = task.error
+            if notify_error:
+                messagebox.showerror("Cannot replay log", task.error)
+            self.show(self.controller.index)
+            return
+        if task.report is not None:
+            self.controller.report = task.report
+            self.controller.index = 0
+            self.controller.last_error = None
+            self.reset()
 
     def _on_scale(self, raw: str) -> None:
         if not self._syncing_scale:
@@ -307,24 +411,25 @@ class DesktopApp:
 
     def load_sample(self) -> None:
         self._cancel_timer()
+        self._cancel_poll()
+        if self._load_task is not None:
+            self._load_task.cancel()
+            self._load_task = None
+        self.cancel_button.configure(state="disabled")
         self.controller.load_report(lambda: sample(self.engine))
         self.reset()
 
     def choose(self) -> None:
-        self._cancel_timer()
         filename = filedialog.askopenfilename(title="Open event log")
         if not filename:
             return
-        ok = self.controller.load_report(
+        target = Path(filename)
+        self.load_async(
             lambda: comparison_report(
-                read_log(Path(filename).read_text(encoding="utf-8")), engine=self.engine
-            )
+                read_log(target.read_text(encoding="utf-8")), engine=self.engine
+            ),
+            label=target.name,
         )
-        if not ok:
-            messagebox.showerror("Cannot replay log", self.controller.last_error or "Unknown error")
-            self.show(self.controller.index)
-            return
-        self.reset()
 
 
 def launch(path: Path | None, engine: str) -> None:
@@ -340,4 +445,8 @@ def launch(path: Path | None, engine: str) -> None:
     except tk.TclError as error:
         raise ValueError(f"desktop display unavailable: {error}") from error
     DesktopApp(root, report, engine)
+    if os.environ.get("CHRONOS_SMOKE_EXIT") == "1":
+        root.update()
+        root.destroy()
+        return
     root.mainloop()
