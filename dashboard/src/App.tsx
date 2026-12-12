@@ -8,6 +8,7 @@ export function App() {
   const {
     report,
     error,
+    clearError,
     loading,
     view,
     setView,
@@ -20,6 +21,7 @@ export function App() {
     download,
   } = state;
   const recovery = useRef<HTMLButtonElement>(null);
+  const importButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (error && !loading) recovery.current?.focus();
@@ -90,56 +92,77 @@ export function App() {
               ref={upload}
               type="file"
               accept=".json,application/json"
-              className="sr-only"
-              tabIndex={-1}
+              hidden
               aria-label="Import comparison report"
               onChange={(event) => void importFile(event)}
             />
-            <button onClick={() => upload.current?.click()}>
+            <button ref={importButton} onClick={() => upload.current?.click()}>
               Import report
             </button>
-            <button disabled={!report || loading || !!error} onClick={download}>
+            <button disabled={!report || loading} onClick={download}>
               Export JSON <span aria-hidden="true">↓</span>
             </button>
           </div>
         </div>
-        {loading ? (
+        {error && !loading && (
+          <div
+            className={
+              report
+                ? "state-panel error-panel inline-error"
+                : "state-panel error-panel"
+            }
+          >
+            <div role="alert">
+              <h2>We couldn't open this replay.</h2>
+              <p>{error}</p>
+              {report && <p>The previous report is still available.</p>}
+            </div>
+            <div className="page-actions">
+              {report && (
+                <button
+                  ref={recovery}
+                  onClick={() => {
+                    clearError();
+                    importButton.current?.focus();
+                  }}
+                >
+                  Dismiss
+                </button>
+              )}
+              <button
+                ref={report ? undefined : recovery}
+                className={report ? undefined : "primary"}
+                onClick={() => void load()}
+              >
+                Reload sample
+              </button>
+            </div>
+          </div>
+        )}
+        {view === "methodology" ? (
+          <Methodology />
+        ) : loading ? (
           <div role="status" className="state-panel">
             <span className="loader" aria-hidden="true" />
             <h2>Loading the replay</h2>
             <p>Reading market events and model results from the report.</p>
           </div>
-        ) : error ? (
-          <div className="state-panel error-panel">
-            <div role="alert">
-              <p className="eyebrow">Report unavailable</p>
-              <h2>We couldn't open this replay.</h2>
-              <p>{error}</p>
-            </div>
-            <button
-              ref={recovery}
-              className="primary"
-              onClick={() => void load()}
-            >
-              Reload sample
-            </button>
-          </div>
-        ) : !report || !frame ? (
-          <div className="state-panel">
-            <p className="eyebrow">No events</p>
-            <h2>A quiet market, for now.</h2>
-            <p>
-              Import a generated Chronos JSON report or reload the seeded
-              sample.
-            </p>
-            <button className="primary" onClick={() => void load()}>
-              Load sample
-            </button>
-          </div>
-        ) : view === "methodology" ? (
-          <Methodology />
-        ) : (
+        ) : report && frame ? (
           <ReplayConsole state={state} />
+        ) : (
+          !error && (
+            <div className="state-panel">
+              <p className="eyebrow">No events</p>
+              <h2>A quiet market, for now.</h2>
+              <p>
+                Import a generated Chronos JSON report or reload the seeded
+                sample.
+              </p>
+              <button className="primary" onClick={() => void load()}>
+                Load sample
+              </button>
+            </div>
+          )
         )}
         <footer>
           <strong>Chronos</strong>

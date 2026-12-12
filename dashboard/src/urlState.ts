@@ -63,17 +63,17 @@ export function resolveFrameIndex(
 
 export function buildQueryString(state: {
   model: ModelName;
-  event: number;
+  event: number | null;
   view: ViewName;
   light: boolean;
   speed: ReplaySpeed;
 }): string {
   const params = new URLSearchParams({
     model: state.model,
-    event: String(state.event),
     view: state.view,
     theme: state.light ? "light" : "dark",
     speed: String(state.speed),
   });
+  if (state.event !== null) params.set("event", String(state.event));
   return params.toString();
 }

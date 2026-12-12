@@ -11,6 +11,16 @@ import {
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
+function parseJsonReport(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(
+      "Invalid JSON report. Choose a generated Chronos JSON file.",
+    );
+  }
+}
+
 export function useReplay() {
   const initial = useRef(readQueryState(location.search)).current;
   const [report, setReport] = useState<Report | null>(null);
@@ -58,8 +68,8 @@ export function useReplay() {
         throw new Error(
           `Sample report could not load (HTTP ${response.status}).`,
         );
-      const value = await response.json();
-      if (current === request.current) accept(value, true);
+      const text = await response.text();
+      if (current === request.current) accept(parseJsonReport(text), true);
     } catch (failure) {
       if (current === request.current)
         setError(
@@ -113,18 +123,17 @@ export function useReplay() {
     return () => window.clearTimeout(timer);
   }, [playing, canPlay, view, loading, index, last, speed]);
   useEffect(() => {
-    if (!frame) return;
     const query = buildQueryString({
       model: selected,
-      event: frame.event_index,
+      event: frame?.event_index ?? initial.event,
       view,
       light,
       speed,
     });
     history.replaceState(null, "", `${location.pathname}?${query}`);
-  }, [frame, selected, view, light, speed]);
+  }, [frame, selected, view, light, speed, initial.event]);
   useEffect(() => {
-    if (last < 0 || view !== "replay" || loading || error) return;
+    if (last < 0 || view !== "replay" || loading) return;
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       const action = mapShortcut({
@@ -154,7 +163,7 @@ export function useReplay() {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [last, view, loading, error, canPlay, playing, index]);
+  }, [last, view, loading, canPlay, playing, index]);
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -162,11 +171,12 @@ export function useReplay() {
     const current = ++request.current;
     setPlaying(false);
     setLoading(true);
+    setError("");
     try {
       if (file.size > 10_000_000)
         throw new Error("Choose a report smaller than 10 MB.");
-      const value = JSON.parse(await file.text());
-      if (current === request.current) accept(value, false);
+      const text = await file.text();
+      if (current === request.current) accept(parseJsonReport(text), false);
     } catch (failure) {
       if (current === request.current)
         setError(
@@ -192,6 +202,7 @@ export function useReplay() {
   return {
     report,
     error,
+    clearError: () => setError(""),
     loading,
     index,
     setIndex,
