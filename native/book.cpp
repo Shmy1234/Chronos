@@ -24,11 +24,12 @@ Integer Book::match(Order order, int mode, std::vector<Trade>& trades) {
         Integer price = level->first;
         bool crosses = order.side == 0 ? price <= order.price : price >= order.price;
         if (mode != 2 && !crosses) break;
-        auto& maker = orders_.at(level->second.front());
+        auto& maker = orders_.at(level->second.ids_by_sequence.begin()->second);
         Integer qty = std::min(order.qty, maker.qty);
         trades.push_back({price, qty, maker.id, maker.seq, maker.side});
         order.qty -= qty;
         maker.qty -= qty;
+        level->second.total -= qty;
         if (maker.qty == 0) remove(maker.id);
     }
     return order.qty;
@@ -42,7 +43,9 @@ int Book::rest(Order order) {
         return 5;
     order.seq = next_seq_++;
     orders_.emplace(order.id, order);
-    levels[order.price].push_back(order.id);
+    auto& level = levels[order.price];
+    level.ids_by_sequence.emplace(order.seq, order.id);
+    level.total += order.qty;
     return 0;
 }
 
@@ -50,8 +53,9 @@ void Book::remove(Integer id) {
     Order order = orders_.at(id);
     auto& levels = levels_[order.side];
     auto& queue = levels.at(order.price);
-    queue.erase(std::find(queue.begin(), queue.end(), id));
-    if (queue.empty()) levels.erase(order.price);
+    queue.total -= order.qty;
+    queue.ids_by_sequence.erase(order.seq);
+    if (queue.ids_by_sequence.empty()) levels.erase(order.price);
     orders_.erase(id);
 }
 
@@ -67,6 +71,7 @@ Outcome Book::modify(Integer id, Integer price, Integer qty) {
     if (price <= 0 || qty <= 0) return {4, {}};
     auto& order = found->second;
     if (price == order.price && qty <= order.qty) {
+        levels_[order.side].at(price).total -= order.qty - qty;
         order.qty = qty;
         return {0, {}};
     }
@@ -79,15 +84,13 @@ Integer Book::qty_at(int side, Integer price) const {
     const auto& levels = levels_[side];
     auto found = levels.find(price);
     if (found == levels.end()) return 0;
-    Integer total = 0;
-    for (Integer id : found->second) total += orders_.at(id).qty;
-    return total;
+    return found->second.total;
 }
 
 Depth Book::depth(int side, Integer limit) const {
     Depth result;
     const auto& levels = levels_[side];
-    for (const auto& [price, queue] : levels) result.emplace_back(price, qty_at(side, price));
+    for (const auto& [price, queue] : levels) result.emplace_back(price, queue.total);
     if (side == 0) std::reverse(result.begin(), result.end());
     if (static_cast<Integer>(result.size()) > limit) result.resize(limit);
     return result;
@@ -104,10 +107,10 @@ std::uint64_t Book::state_hash() const {
     for (int side = 0; side < 2; ++side) {
         add(side);
         std::uint64_t count = 0;
-        for (const auto& [price, queue] : levels_[side]) count += queue.size();
+        for (const auto& [price, queue] : levels_[side]) count += queue.ids_by_sequence.size();
         add(count);
         for (const auto& [price, qty] : depth(side, max_levels_)) {
-            for (Integer id : levels_[side].at(price)) {
+            for (const auto& [seq, id] : levels_[side].at(price).ids_by_sequence) {
                 add(id);
                 add(price);
                 add(orders_.at(id).qty);

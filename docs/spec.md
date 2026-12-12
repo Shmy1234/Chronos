@@ -14,7 +14,7 @@ Trading-infrastructure engineers, students and market researchers.
 
 ## Scope
 Required core (this base): order book with limit, market, IOC, cancel and modify; fixed-point integer prices; deterministic replay with a state hash; three fill models (latency and queue position); a Python strategy API; a seeded generator; a comparison report; a native build and a reference implementation that must agree.
-First release: Python bindings over the native engine as the default path, benchmarks reporting parsing, matching and end-to-end latency separately, one lawfully accessible exchange sample, Electron terminal.
+First release: Python bindings over the native engine as the default path, benchmarks reporting parsing, matching and end-to-end latency separately, one lawfully accessible exchange sample, local desktop terminal and CLI.
 Later: io_uring, larger replays, multi-exchange and feed-network simulation.
 
 ## Non-goals

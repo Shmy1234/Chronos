@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Protocol
 
-from chronos.types import BookConfig, Level, Side, Trade
+from chronos.types import BookConfig, Event, Level, Side, Status, Trade
 
 
 class ActionKind(Enum):
@@ -101,3 +101,5 @@ class ReplayFrame:
     asks: tuple[Level, ...]
     trades: tuple[Trade, ...]
     result: ReplayResult
+    event: Event
+    status: Status

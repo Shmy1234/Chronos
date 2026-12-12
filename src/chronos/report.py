@@ -26,6 +26,9 @@ class ModelSummary(TypedDict):
 class FrameReport(TypedDict):
     event_index: int
     ts_ns: int
+    action: str
+    order_id: int
+    status: str
     bids: list[list[int]]
     asks: list[list[int]]
     trades: list[dict[str, int | str]]
@@ -63,10 +66,18 @@ def _frame_report(frames: Sequence[ReplayFrame]) -> FrameReport:
     return FrameReport(
         event_index=frame.event_index,
         ts_ns=frame.ts_ns,
+        action=frame.event.kind.name,
+        order_id=frame.event.order_id,
+        status=frame.status.name,
         bids=[[level.price, level.qty] for level in frame.bids],
         asks=[[level.price, level.qty] for level in frame.asks],
         trades=[
-            {"price": trade.price, "qty": trade.qty, "side": trade.maker_side.name.lower()}
+            {
+                "maker_id": trade.maker_id,
+                "price": trade.price,
+                "qty": trade.qty,
+                "side": trade.maker_side.name.lower(),
+            }
             for trade in reversed(frame.trades)
         ],
         models=[
