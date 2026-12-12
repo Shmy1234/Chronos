@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 
 from chronos.desktop import (
+    EMPTY_TEXT,
+    MODEL_COLORS,
     DesktopApp,
     ReplayController,
     chart_series,
@@ -246,7 +248,7 @@ def test_depth_matches_and_models_follow_frame() -> None:
     traded = screen(report, 3)
     assert "Maker #3" in traded
     assert all(name in traded for name in ("optimistic", "realistic", "pessimistic"))
-    assert screen(comparison_report([], engine="reference"), 0) == "No events in this log."
+    assert screen(comparison_report([], engine="reference"), 0) == EMPTY_TEXT
 
 
 def test_bad_csv_keeps_private_data_out_of_desktop_errors(tmp_path: Path) -> None:
@@ -262,3 +264,13 @@ def test_bad_csv_keeps_private_data_out_of_desktop_errors(tmp_path: Path) -> Non
     assert ctrl.index == 2
     assert ctrl.load_report(lambda: sample("reference"))
     assert ctrl.last_error is None
+
+
+def test_empty_state_names_both_first_actions(desktop_root: tk.Tk) -> None:
+    app = DesktopApp(desktop_root, comparison_report([], engine="reference"), "reference")
+    desktop_root.update()
+    assert "Open CSV" in app.view.get("1.0", "end")
+    assert "Sample" in app.view.get("1.0", "end")
+    assert desktop_root.minsize() == (1040, 560)
+    assert len(set(MODEL_COLORS.values())) == 3
+    assert "#4cc9f0" not in MODEL_COLORS.values()
