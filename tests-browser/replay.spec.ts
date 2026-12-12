@@ -2,6 +2,8 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 
+test.use({ colorScheme: "dark" });
+
 test("replay controls update real frames, models and reproducible URL", async ({
   page,
 }) => {
@@ -409,4 +411,21 @@ test("terminal layout shows chart, depth ladder, and transport together and hono
     document.querySelector(".transport")?.getBoundingClientRect(),
   );
   expect(mobileTransport!.bottom).toBeLessThan(812);
+});
+
+test("system light preference sets the initial theme unless the URL sets one", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.dataset.theme),
+  ).toBe("light");
+  await expect(page).toHaveURL(/theme=light/);
+  await page.goto("/?theme=dark");
+  await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.dataset.theme),
+  ).toBe("dark");
 });

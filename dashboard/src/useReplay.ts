@@ -34,7 +34,12 @@ export function useReplay() {
   const [speed, setSpeed] = useState<ReplaySpeed>(initial.speed);
   const [selected, setSelected] = useState<ModelName>(initial.model);
   const [view, setView] = useState<ViewName>(initial.view);
-  const [light, setLight] = useState(initial.light);
+  const [light, setLight] = useState(() => {
+    const theme = new URLSearchParams(location.search).get("theme");
+    return theme === "dark" || theme === "light"
+      ? initial.light
+      : window.matchMedia("(prefers-color-scheme: light)").matches;
+  });
   const upload = useRef<HTMLInputElement>(null);
   const request = useRef(0);
   const frame = report?.frames[index];
