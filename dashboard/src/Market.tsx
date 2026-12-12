@@ -1,6 +1,43 @@
+import { useLayoutEffect, useRef } from "react";
 import { format, type Frame } from "./data";
 
-export function Depth({ frame }: { frame: Frame }) {
+export function Depth({
+  frame,
+  reducedMotion,
+}: {
+  frame: Frame;
+  reducedMotion: boolean;
+}) {
+  const table = useRef<HTMLTableElement>(null);
+  const previous = useRef<Frame | null>(null);
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = frame;
+    if (!before || before === frame || reducedMotion) return;
+    const rows = Array.from(table.current?.tBodies[0]?.rows ?? []);
+    const flashes = rows.flatMap((row, index) => {
+      const bid = before.bids[index];
+      const ask = before.asks[index];
+      const nextBid = frame.bids[index];
+      const nextAsk = frame.asks[index];
+      const values = [bid?.[1], bid?.[0], ask?.[0], ask?.[1]];
+      const next = [nextBid?.[1], nextBid?.[0], nextAsk?.[0], nextAsk?.[1]];
+      return Array.from(row.cells).flatMap((cell, column) =>
+        values[column] === next[column]
+          ? []
+          : [
+              cell.animate(
+                [
+                  { backgroundColor: "var(--cell-flash)" },
+                  { backgroundColor: "transparent" },
+                ],
+                { duration: 120 },
+              ),
+            ],
+      );
+    });
+    return () => flashes.forEach((flash) => flash.cancel());
+  }, [frame, reducedMotion]);
   const max = Math.max(
     1,
     ...frame.bids.map((level) => level[1]),
@@ -16,7 +53,11 @@ export function Depth({ frame }: { frame: Frame }) {
   const bidTotal = frame.bids.reduce((sum, level) => sum + level[1], 0);
   const askTotal = frame.asks.reduce((sum, level) => sum + level[1], 0);
   return (
-    <section className="panel depth-panel" aria-labelledby="depth-title">
+    <section
+      id="replay-book"
+      className="panel depth-panel"
+      aria-labelledby="depth-title"
+    >
       <div className="panel-heading">
         <h2 id="depth-title">Order book</h2>
         <span className="eyebrow">SIMULATED</span>
@@ -44,7 +85,7 @@ export function Depth({ frame }: { frame: Frame }) {
           No resting orders at this point in the replay.
         </p>
       ) : (
-        <table className="depth-table">
+        <table ref={table} className="depth-table">
           <caption className="sr-only">
             Simulated depth: prices in ticks, quantities in lots
           </caption>
@@ -95,7 +136,11 @@ export function Tape({ frame }: { frame: Frame }) {
   const visible = frame.trades.slice(0, 8);
   const volume = visible.reduce((sum, trade) => sum + trade.qty, 0);
   return (
-    <section className="panel tape-panel" aria-labelledby="tape-title">
+    <section
+      id="replay-tape"
+      className="panel tape-panel"
+      aria-labelledby="tape-title"
+    >
       <div className="panel-heading">
         <h2 id="tape-title">Trade tape</h2>
         <span className="eyebrow">SIMULATED</span>

@@ -1,78 +1,43 @@
 :root {
-  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   font-synthesis: none;
   font-variant-numeric: tabular-nums;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   color-scheme: dark;
-  --canvas: #111821;
-  --surface: #17212c;
-  --surface-raised: #202d3a;
-  --surface-inset: #121b25;
-  --text: #eff3f7;
-  --text-secondary: #c0cbd5;
-  --text-muted: #a3b2c2;
-  --border: #344454;
-  --border-strong: #6a7d91;
-  --brand: #e3b475;
-  --on-brand: #211708;
-  --brand-hover: #f0c897;
-  --focus-ring: #a9ccfc;
-  --success: #93cfa8;
-  --danger: #ffaaa7;
-  --chart-bid: #6dcbb6;
-  --chart-ask: #f29d9a;
-  --series-optimistic: #90d6c6;
-  --series-realistic: #e3b475;
-  --series-pessimistic: #b0c2f5;
-  --shadow-sticky: 0 8px 20px rgba(7, 11, 17, 0.36);
+  --canvas: #15191d;
+  --surface: #1d252a;
+  --surface-raised: #252f35;
+  --surface-inset: #111518;
+  --text: #e4e9e9;
+  --text-secondary: #c3cbcd;
+  --text-muted: #9ea9ad;
+  --border: #374247;
+  --border-strong: #5b6a70;
+  --brand: #64b69f;
+  --on-brand: #0f1613;
+  --brand-hover: #7cc7b1;
+  --focus-ring: #e4e9e9;
+  --success: #64b69f;
+  --danger: #ef9a8f;
+  --chart-bid: #64b69f;
+  --chart-ask: #ef9a8f;
+  --series-optimistic: #64b69f;
+  --series-realistic: #e4e9e9;
+  --series-pessimistic: #d9b46c;
+  --cell-flash: #3c5a51;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --size-meta: 12px;
   --size-control: 13px;
   --size-body: 15px;
-  --size-panel: 18px;
-  --gutter: clamp(16px, 3.3vw, 48px);
-  --layout-width: 1536px;
-  --radius: 8px;
-  --mono: "Geist Mono", "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
-  --canvas: #f3efe7;
-  --surface: #fdfbf7;
-  --surface-raised: #ece8df;
-  --surface-inset: #f7f3eb;
-  --text: #182634;
-  --text-secondary: #3d4e5f;
-  --text-muted: #506173;
-  --border: #c9c8c1;
-  --border-strong: #7f807a;
-  --brand: #80521e;
-  --on-brand: #fffaf3;
-  --brand-hover: #674015;
-  --focus-ring: #225798;
-  --success: #315f40;
-  --danger: #9a343b;
-  --chart-bid: #176755;
-  --chart-ask: #9b3940;
-  --series-optimistic: #237162;
-  --series-realistic: #80521e;
-  --series-pessimistic: #414e92;
-  --shadow-sticky: 0 8px 20px rgba(24, 38, 52, 0.12);
-}
-
-@supports (color: oklch(from white l c h)) {
-  :root {
-    --brand: oklch(from #e3b475 l c h);
-    --chart-bid: oklch(from #6dcbb6 l c h);
-    --chart-ask: oklch(from #f29d9a l c h);
-  }
-  :root[data-theme="light"] {
-    --brand: oklch(from #80521e l c h);
-    --chart-bid: oklch(from #176755 l c h);
-    --chart-ask: oklch(from #9b3940 l c h);
-  }
+  --size-panel: 13px;
+  --gutter: clamp(14px, 2.2vw, 32px);
+  --layout-width: 1600px;
+  --radius: 6px;
+  --row: 30px;
+  --mono:
+    "IBM Plex Mono", "Cascadia Mono", "SFMono-Regular", Consolas, ui-monospace,
+    monospace;
 }
 
 * {
@@ -97,11 +62,11 @@ button,
 select {
   min-height: 36px;
   border: 1px solid var(--border-strong);
-  border-radius: 6px;
+  border-radius: var(--radius);
   color: var(--text);
-  background: var(--surface);
+  background: transparent;
   padding: 6px 12px;
-  font-size: var(--size-control);
+  font: 500 var(--size-control) / 1.2 var(--mono);
   cursor: pointer;
 }
 
@@ -110,27 +75,27 @@ button:hover,
 select:hover {
   background: var(--surface-raised);
 }
+select {
+  background: var(--canvas);
+}
 button:disabled {
-  opacity: 0.55;
+  color: var(--text-muted);
+  border-color: var(--border);
+  background: transparent;
   cursor: not-allowed;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .playback-buttons button:not(:disabled),
-  .page-actions button:not(:disabled),
-  .header-actions button:not(:disabled),
-  .state-panel button:not(:disabled) {
-    transition: transform 120ms var(--ease-out);
-  }
-  .playback-buttons button:not(:disabled):active,
-  .page-actions button:not(:disabled):active,
-  .header-actions button:not(:disabled):active,
-  .state-panel button:not(:disabled):active {
-    transform: scale(0.98);
+  button,
+  .source-link,
+  select {
+    transition:
+      background-color 120ms var(--ease-out),
+      border-color 120ms var(--ease-out);
   }
 }
 :where(button, a, select, input, main):focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 button.primary {
@@ -143,13 +108,17 @@ button.primary:not(:disabled):hover {
   background: var(--brand-hover);
   border-color: var(--brand-hover);
 }
+button.primary:disabled {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text-muted);
+}
 
 kbd {
   font: 11px var(--mono);
-  padding: 1px 5px;
-  border-radius: 4px;
+  padding: 0 4px;
+  border-radius: 3px;
   border: 1px solid var(--border);
-  background: var(--surface-raised);
   color: var(--text-muted);
 }
 
@@ -167,7 +136,7 @@ p {
 .eyebrow {
   font: 600 11px / 1.4 var(--mono);
   color: var(--text-muted);
-  letter-spacing: 0.065em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -191,6 +160,7 @@ p {
   padding: 10px 14px;
   background: var(--brand);
   color: var(--on-brand);
+  font: 600 var(--size-control) var(--mono);
   transform: translateY(-200%);
 }
 .skip-link:focus {

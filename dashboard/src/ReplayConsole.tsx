@@ -1,10 +1,16 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Chart } from "./Chart";
 import { Depth, Tape } from "./Market";
 import { ReplayTransport } from "./ReplayTransport";
 import { format, signed, title, type Frame, type Summary } from "./data";
 import { modelHotkeys, queueLabels, rules } from "./rules";
 import type { ReplayState } from "./useReplay";
+
+const marketViews = [
+  ["chart", "P&L chart", "replay-chart"],
+  ["book", "Order book", "replay-book"],
+  ["tape", "Trade tape", "replay-tape"],
+] as const;
 
 function firstDifference(frames: Frame[]) {
   return frames.findIndex(({ models: [first, ...others] }) =>
@@ -20,10 +26,10 @@ function firstDifference(frames: Frame[]) {
 
 function usePauseOffscreen({ playing, setPlaying }: ReplayState) {
   const models = useRef<HTMLElement>(null);
-  const chart = useRef<HTMLElement>(null);
+  const market = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!playing || !models.current || !chart.current) return;
+    if (!playing || !models.current || !market.current) return;
     const visible = new Set<Element>();
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -33,10 +39,10 @@ function usePauseOffscreen({ playing, setPlaying }: ReplayState) {
       if (visible.size === 0) setPlaying(false);
     });
     observer.observe(models.current);
-    observer.observe(chart.current);
+    observer.observe(market.current);
     return () => observer.disconnect();
   }, [playing, setPlaying]);
-  return { models, chart };
+  return { models, market };
 }
 
 function ExecutionLens({ model }: { model: Summary }) {
@@ -96,6 +102,7 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
   const divergence = useMemo(() => firstDifference(report.frames), [report]);
   const divergenceFrame = report.frames[divergence];
   const visibility = usePauseOffscreen(state);
+  const [marketPane, setMarketPane] = useState("chart");
   const activeModel =
     frame.models.find((model) => model.name === selected) ?? frame.models[1];
   const hashesAgree =
@@ -105,9 +112,7 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
     <>
       <div className="run-strip">
         <div className="run-source">
-          <span className="status-dot" aria-hidden="true" />
           <strong>Synthetic market</strong>
-          <span className="eyebrow">Simulated</span>
         </div>
         <span>
           Seed{" "}
@@ -123,52 +128,29 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
           {report.engine === "native" ? "C++ / native" : "Python / reference"}
         </span>
       </div>
-      <section
-        ref={visibility.models}
-        className={
-          index === divergence ? "model-grid at-difference" : "model-grid"
-        }
-        aria-label="Simulated execution model results"
-      >
-        {frame.models.map((model) => (
-          <button
-            key={model.name}
-            className={`model-card ${model.name}`}
-            onClick={() => setSelected(model.name)}
-            aria-pressed={selected === model.name}
-          >
-            <span className="model-name">
-              <i className="model-dot" aria-hidden="true" />
-              {title(model.name)}
-              <kbd aria-hidden="true">{modelHotkeys[model.name]}</kbd>
-            </span>
-            <span className="model-latency">
-              {model.latency_ns / 1000} us modeled
-            </span>
-            <span className="pnl-number">
-              {signed(model.pnl)} <small>ticks x lots</small>
-            </span>
-            <span className="model-fills">
-              <span>
-                {format(model.fills)} {model.fills === 1 ? "fill" : "fills"}
-              </span>
-              <span>{signed(model.position)} lots</span>
-            </span>
-            <span className="model-rule">
-              {queueLabels[model.queue_rule] ?? model.queue_rule}
-            </span>
-          </button>
-        ))}
-      </section>
       <ReplayTransport
         {...state}
         frame={frame}
         eventCount={report.event_count}
         last={report.frames.length - 1}
       />
-      <div className="workbench">
+      <div className="market-switch" role="group" aria-label="Market view">
+        {marketViews.map(([id, label, controls]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={marketPane === id}
+            aria-controls={controls}
+            onClick={() => setMarketPane(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="workbench" ref={visibility.market} data-pane={marketPane}>
+        <Depth frame={frame} reducedMotion={state.reducedMotion} />
         <section
-          ref={visibility.chart}
+          id="replay-chart"
           className="panel performance-panel"
           aria-labelledby="performance-title"
         >
@@ -214,9 +196,60 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
             )}
           </div>
         </section>
-        <Depth frame={frame} />
-        <ExecutionLens model={activeModel} />
         <Tape frame={frame} />
+      </div>
+      <div className="results">
+        <section
+          ref={visibility.models}
+          className={
+            index === divergence ? "model-grid at-difference" : "model-grid"
+          }
+          aria-label="Simulated execution model results"
+        >
+          <div className="results-heading">
+            <h2>Fill assumptions</h2>
+            <span className="eyebrow">
+              Results at event {format(frame.event_index)} · Simulated
+            </span>
+          </div>
+          <div className="model-columns" aria-hidden="true">
+            <span>Execution model</span>
+            <span>Latency</span>
+            <span>Queue rule</span>
+            <span>Fills / Position</span>
+            <span>P&L</span>
+          </div>
+          {frame.models.map((model) => (
+            <button
+              key={model.name}
+              className={`model-card ${model.name}`}
+              onClick={() => setSelected(model.name)}
+              aria-pressed={selected === model.name}
+            >
+              <span className="model-name">
+                <i className="model-dot" aria-hidden="true" />
+                {title(model.name)}
+                <kbd aria-hidden="true">{modelHotkeys[model.name]}</kbd>
+              </span>
+              <span className="model-latency">
+                {model.latency_ns / 1000} us modeled
+              </span>
+              <span className="model-rule">
+                {queueLabels[model.queue_rule] ?? model.queue_rule}
+              </span>
+              <span className="model-fills">
+                <span>
+                  {format(model.fills)} {model.fills === 1 ? "fill" : "fills"}
+                </span>
+                <span>{signed(model.position)} lots</span>
+              </span>
+              <span className="pnl-number">
+                {signed(model.pnl)} <small>ticks x lots</small>
+              </span>
+            </button>
+          ))}
+        </section>
+        <ExecutionLens model={activeModel} />
       </div>
       <div className="integrity">
         <span>

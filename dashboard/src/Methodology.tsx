@@ -4,8 +4,7 @@ import { title } from "./data";
 export function Methodology() {
   return (
     <section className="panel methodology">
-      <span className="eyebrow">A CONTROLLED SIMULATION</span>
-      <h2>Change the execution model. Hold the market constant.</h2>
+      <h2>One market across three models</h2>
       <p>
         A seeded integer generator produces one synthetic event log. Each model
         replays the same log through price-time matching, with the same passive

@@ -1,7 +1,6 @@
 import type { ModelName } from "./data";
 
 export type ViewName = "replay" | "methodology";
-export type ThemeName = "dark" | "light";
 export type ReplaySpeed = 0.5 | 1 | 2 | 4;
 
 export const VALID_SPEEDS: readonly ReplaySpeed[] = [0.5, 1, 2, 4];
@@ -9,7 +8,6 @@ export const VALID_SPEEDS: readonly ReplaySpeed[] = [0.5, 1, 2, 4];
 export type QueryState = {
   model: ModelName;
   view: ViewName;
-  light: boolean;
   speed: ReplaySpeed;
   event: number | null;
 };
@@ -42,7 +40,6 @@ export function readQueryState(search: string): QueryState {
   return {
     model: parseModel(params.get("model")),
     view: parseView(params.get("view")),
-    light: params.get("theme") === "light",
     speed: parseSpeed(params.get("speed")),
     event: parseEvent(params.get("event")),
   };
@@ -65,13 +62,11 @@ export function buildQueryString(state: {
   model: ModelName;
   event: number | null;
   view: ViewName;
-  light: boolean;
   speed: ReplaySpeed;
 }): string {
   const params = new URLSearchParams({
     model: state.model,
     view: state.view,
-    theme: state.light ? "light" : "dark",
     speed: String(state.speed),
   });
   if (state.event !== null) params.set("event", String(state.event));

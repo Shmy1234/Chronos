@@ -34,12 +34,6 @@ export function useReplay() {
   const [speed, setSpeed] = useState<ReplaySpeed>(initial.speed);
   const [selected, setSelected] = useState<ModelName>(initial.model);
   const [view, setView] = useState<ViewName>(initial.view);
-  const [light, setLight] = useState(() => {
-    const theme = new URLSearchParams(location.search).get("theme");
-    return theme === "dark" || theme === "light"
-      ? initial.light
-      : window.matchMedia("(prefers-color-scheme: light)").matches;
-  });
   const upload = useRef<HTMLInputElement>(null);
   const request = useRef(0);
   const frame = report?.frames[index];
@@ -94,12 +88,6 @@ export function useReplay() {
     };
   }, []);
   useEffect(() => {
-    document.documentElement.dataset.theme = light ? "light" : "dark";
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", light ? "#f3efe7" : "#111821");
-  }, [light]);
-  useEffect(() => {
     const media = window.matchMedia(reducedMotionQuery);
     function updateMotionPreference() {
       setReducedMotion(media.matches);
@@ -132,11 +120,10 @@ export function useReplay() {
       model: selected,
       event: frame?.event_index ?? initial.event,
       view,
-      light,
       speed,
     });
     history.replaceState(null, "", `${location.pathname}?${query}`);
-  }, [frame, selected, view, light, speed, initial.event]);
+  }, [frame, selected, view, speed, initial.event]);
   useEffect(() => {
     if (last < 0 || view !== "replay" || loading) return;
     function onKeyDown(event: KeyboardEvent) {
@@ -222,8 +209,6 @@ export function useReplay() {
     setSelected,
     view,
     setView,
-    light,
-    setLight,
     upload,
     frame,
     load,

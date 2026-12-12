@@ -2,14 +2,12 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 
-test.use({ colorScheme: "dark" });
-
 test("replay controls update real frames, models and reproducible URL", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Every fill has an assumption." }),
+    page.getByRole("heading", { name: "Market replay" }),
   ).toBeVisible();
   await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
   await page.getByRole("button", { name: "Restart replay" }).click();
@@ -27,25 +25,19 @@ test("replay controls update real frames, models and reproducible URL", async ({
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await page.getByRole("button", { name: "Methodology" }).click();
   await expect(
-    page.getByRole("heading", { name: "Behind every fill." }),
+    page.getByRole("heading", { name: "Replay methodology" }),
   ).toBeVisible();
 });
 
-test("dark and light themes have no WCAG AA axe violations", async ({
+test("the fixed terminal palette has no WCAG AA axe violations", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
-  for (const theme of ["dark", "light"]) {
-    if (theme === "light")
-      await page
-        .getByRole("button", { name: "Light theme", exact: true })
-        .click();
-    const result = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .analyze();
-    expect(result.violations).toEqual([]);
-  }
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(result.violations).toEqual([]);
 });
 
 test("mobile view fits the viewport and supports replay", async ({ page }) => {
@@ -88,7 +80,7 @@ test("loading, missing report and empty report states are usable", async ({
   });
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "A quiet market, for now." }),
+    page.getByRole("heading", { name: "No replay frames" }),
   ).toBeVisible();
 });
 
@@ -262,36 +254,27 @@ test("order book depth and trade tape update across replay frames", async ({
     .toBe(endDepthText);
 });
 
-test("deep-link URL preserves model, event, theme, speed, and view across reload", async ({
+test("deep-link URL preserves model, event, speed, and view across reload", async ({
   page,
 }) => {
-  await page.goto(
-    "/?model=optimistic&event=160&view=replay&theme=light&speed=2",
-  );
+  await page.goto("/?model=optimistic&event=160&view=replay&speed=2");
   await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
   await expect(page).toHaveURL(/model=optimistic/);
   await expect(page).toHaveURL(/event=160/);
-  await expect(page).toHaveURL(/theme=light/);
   await expect(page).toHaveURL(/speed=2/);
-  expect(
-    await page.evaluate(() => document.documentElement.dataset.theme),
-  ).toBe("light");
   await expect(page.locator("select")).toHaveValue("2");
   await expect(
     page.getByRole("button", { name: /Optimistic.*0 us modeled/ }),
   ).toHaveAttribute("aria-pressed", "true");
   await page.reload();
   await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
-  expect(
-    await page.evaluate(() => document.documentElement.dataset.theme),
-  ).toBe("light");
   await expect(page).toHaveURL(/event=160/);
   await expect(page.locator("select")).toHaveValue("2");
   await page.getByRole("button", { name: "Methodology" }).click();
   await expect(page).toHaveURL(/view=methodology/);
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Behind every fill." }),
+    page.getByRole("heading", { name: "Replay methodology" }),
   ).toBeVisible();
 });
 
@@ -332,18 +315,17 @@ test("import validation rejects syntax, accounting, and summary errors with reco
   }
 });
 
-test("375px mobile viewport passes axe WCAG AA in dark and light themes without overflow", async ({
+test("375px mobile viewport passes axe WCAG AA for every market pane without overflow", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
-  for (const theme of ["dark", "light"]) {
-    if (theme === "light") {
-      await page
-        .getByRole("button", { name: "Light theme", exact: true })
-        .click();
-    }
+  for (const pane of ["P&L chart", "Order book", "Trade tape"]) {
+    await page.getByRole("button", { name: pane, exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: pane, exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(375);
@@ -367,19 +349,12 @@ test("desktop 1280px and 1440px layouts fit cleanly and methodology passes axe A
   }
   await page.getByRole("button", { name: "Methodology" }).click();
   await expect(
-    page.getByRole("heading", { name: "Behind every fill." }),
+    page.getByRole("heading", { name: "Replay methodology" }),
   ).toBeVisible();
-  for (const theme of ["dark", "light"]) {
-    if (theme === "light") {
-      await page
-        .getByRole("button", { name: "Light theme", exact: true })
-        .click();
-    }
-    const result = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .analyze();
-    expect(result.violations).toEqual([]);
-  }
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(result.violations).toEqual([]);
 });
 
 test("terminal layout shows chart, depth ladder, and transport together and honors reduced motion", async ({
@@ -419,21 +394,36 @@ test("terminal layout shows chart, depth ladder, and transport together and hono
   expect(mobileTransport!.bottom).toBeLessThan(812);
 });
 
-test("system light preference sets the initial theme unless the URL sets one", async ({
+test("one fixed palette ignores system color scheme and theme parameters", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
+  await page.goto("/?theme=light");
   await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.dataset.theme),
-  ).toBe("light");
-  await expect(page).toHaveURL(/theme=light/);
-  await page.goto("/?theme=dark");
-  await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
+  ).toBeUndefined();
+  await expect(page).not.toHaveURL(/theme=/);
   expect(
-    await page.evaluate(() => document.documentElement.dataset.theme),
-  ).toBe("dark");
+    await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
+  ).toBe("rgb(21, 25, 29)");
+  await expect(page.getByRole("button", { name: /theme/i })).toHaveCount(0);
+});
+
+test("narrow screens switch between chart, book and tape while keeping the frame", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?event=160");
+  await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
+  await expect(page.locator(".performance-panel")).toBeVisible();
+  await expect(page.locator(".depth-panel")).toBeHidden();
+  await page.getByRole("button", { name: "Order book", exact: true }).click();
+  await expect(page.locator(".depth-panel")).toBeVisible();
+  await expect(page.locator(".performance-panel")).toBeHidden();
+  await page.getByRole("button", { name: "Trade tape", exact: true }).click();
+  await expect(page.locator(".tape-panel")).toBeVisible();
+  await expect(page).toHaveURL(/event=160/);
 });
 
 test("labelled controls include their visible words in the accessible name", async ({
