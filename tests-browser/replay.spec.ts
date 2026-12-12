@@ -38,7 +38,9 @@ test("dark and light themes have no WCAG AA axe violations", async ({
   await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
   for (const theme of ["dark", "light"]) {
     if (theme === "light")
-      await page.getByRole("button", { name: "Switch to light theme" }).click();
+      await page
+        .getByRole("button", { name: "Light theme", exact: true })
+        .click();
     const result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
       .analyze();
@@ -338,7 +340,9 @@ test("375px mobile viewport passes axe WCAG AA in dark and light themes without 
   await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
   for (const theme of ["dark", "light"]) {
     if (theme === "light") {
-      await page.getByRole("button", { name: "Switch to light theme" }).click();
+      await page
+        .getByRole("button", { name: "Light theme", exact: true })
+        .click();
     }
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -367,7 +371,9 @@ test("desktop 1280px and 1440px layouts fit cleanly and methodology passes axe A
   ).toBeVisible();
   for (const theme of ["dark", "light"]) {
     if (theme === "light") {
-      await page.getByRole("button", { name: "Switch to light theme" }).click();
+      await page
+        .getByRole("button", { name: "Light theme", exact: true })
+        .click();
     }
     const result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
@@ -428,4 +434,24 @@ test("system light preference sets the initial theme unless the URL sets one", a
   expect(
     await page.evaluate(() => document.documentElement.dataset.theme),
   ).toBe("dark");
+});
+
+test("labelled controls include their visible words in the accessible name", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByText("3 / 3 market hashes agree")).toBeVisible();
+  const mismatches = await page.evaluate(() =>
+    [...document.querySelectorAll("button[aria-label], a[aria-label]")]
+      .map((element) => ({
+        name: (element.getAttribute("aria-label") ?? "").toLowerCase(),
+        text: (element as HTMLElement).innerText
+          .replace(/[^A-Za-z ]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .toLowerCase(),
+      }))
+      .filter(({ name, text }) => text && !name.includes(text)),
+  );
+  expect(mismatches).toEqual([]);
 });

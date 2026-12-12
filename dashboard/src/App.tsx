@@ -53,13 +53,8 @@ export function App() {
             </button>
           </nav>
           <div className="header-actions">
-            <button
-              onClick={() => setLight((current) => !current)}
-              aria-label={
-                light ? "Switch to dark theme" : "Switch to light theme"
-              }
-            >
-              {light ? "Dark mode" : "Light mode"}
+            <button onClick={() => setLight((current) => !current)}>
+              {light ? "Dark theme" : "Light theme"}
             </button>
             <a
               className="source-link"
