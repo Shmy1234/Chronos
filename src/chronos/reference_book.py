@@ -1,5 +1,5 @@
 from bisect import insort
-from collections import deque
+from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -23,7 +23,7 @@ class OrderBook:
     def __init__(self, config: BookConfig) -> None:
         self._config = config
         self._orders: dict[int, _Resting] = {}
-        self._queues: dict[Side, dict[int, deque[int]]] = {Side.BUY: {}, Side.SELL: {}}
+        self._queues: dict[Side, dict[int, OrderedDict[int, None]]] = {Side.BUY: {}, Side.SELL: {}}
         self._totals: dict[Side, dict[int, int]] = {Side.BUY: {}, Side.SELL: {}}
         self._keys: dict[Side, list[int]] = {Side.BUY: [], Side.SELL: []}
         self._next_seq = 1
@@ -113,7 +113,7 @@ class OrderBook:
             price = self._price_of(opposing, self._keys[opposing][0])
             if mode is not Mode.MARKET and not _crosses(order, price):
                 break
-            maker = self._orders[self._queues[opposing][price][0]]
+            maker = self._orders[next(iter(self._queues[opposing][price]))]
             traded = min(remaining, maker.qty)
             on_trade(Trade(price, traded, maker.order_id, maker.seq, maker.side))
             remaining -= traded
@@ -133,19 +133,19 @@ class OrderBook:
         if order.price not in self._queues[side]:
             if len(self._keys[side]) >= self._config.max_levels:
                 return Status.CAPACITY
-            self._queues[side][order.price] = deque()
+            self._queues[side][order.price] = OrderedDict()
             self._totals[side][order.price] = 0
             insort(self._keys[side], self._key_of(side, order.price))
         resting = _Resting(order.order_id, side, order.price, order.qty, self._next_seq)
         self._next_seq += 1
         self._orders[order.order_id] = resting
-        self._queues[side][order.price].append(order.order_id)
+        self._queues[side][order.price][order.order_id] = None
         self._totals[side][order.price] += order.qty
         return Status.OK
 
     def _remove(self, resting: _Resting) -> None:
         side, price = resting.side, resting.price
-        self._queues[side][price].remove(resting.order_id)
+        del self._queues[side][price][resting.order_id]
         self._totals[side][price] -= resting.qty
         del self._orders[resting.order_id]
         if not self._queues[side][price]:

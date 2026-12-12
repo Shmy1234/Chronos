@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=68", "cmake>=3.20", "pybind11==3.0.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,6 +8,10 @@ version = "0.1.0"
 description = "Deterministic market replay with explicit execution assumptions"
 requires-python = ">=3.11"
 dependencies = []
+
+[project.scripts]
+chronos = "chronos.__main__:main"
+chronos-bench = "chronos.benchmark:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

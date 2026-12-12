@@ -1,7 +1,6 @@
 #pragma once
 #include <array>
 #include <cstdint>
-#include <deque>
 #include <map>
 #include <tuple>
 #include <unordered_map>
@@ -34,7 +33,11 @@ public:
     Integer next_seq() const;
 
 private:
-    using Levels = std::map<Integer, std::deque<Integer>>;
+    struct Level {
+        Integer total = 0;
+        std::map<Integer, Integer> ids_by_sequence;
+    };
+    using Levels = std::map<Integer, Level>;
     Integer max_orders_;
     Integer max_levels_;
     Integer next_seq_ = 1;

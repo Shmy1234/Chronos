@@ -442,6 +442,51 @@ def check_env_files(view: DiffView) -> list[str]:
     ]
 
 
+RETIRED_WEB_TESTS = {
+    "tests-browser/divergence.spec.ts": (
+        "2d7bc8046b8d55ab1b4010916f2532f22476c724",
+        "tests/test_desktop.py",
+        "test_equal_pnl_does_not_hide_fill_divergence",
+    ),
+    "tests-browser/recovery.spec.ts": (
+        "3bd5101030f924946fb4e1812b570459809d9e4f",
+        "tests/test_desktop.py",
+        "test_desktop_app_async_large_log_cancel_and_error_recovery",
+    ),
+    "tests-browser/replay.spec.ts": (
+        "2fc6bcf08b1be62b899b6701cb1c16147e415722",
+        "tests/test_desktop.py",
+        "test_desktop_app_widget_playback_and_seek",
+    ),
+}
+
+
+def approved_web_retirement(view: DiffView, change: Change) -> bool:
+    if change.status != "D" or os.environ.get("GUARD_ALLOW_PROTECTED") != "1":
+        return False
+    entry = RETIRED_WEB_TESTS.get(change.path)
+    if not entry or change.old_path != change.path:
+        return False
+    original, replacement, test = entry
+    document = "docs/test-migration.md"
+    try:
+        if git("rev-parse", f"{view.merge_base}:{change.path}").strip() != original:
+            return False
+        git("ls-files", "--error-unmatch", document, replacement)
+        record = f"| `{change.path}` | `{replacement}::{test}` | "
+        notes = (ROOT / document).read_text(encoding="utf-8")
+        if not any(line.startswith(record) and line[len(record):].strip(" |") for line in notes.splitlines()):
+            return False
+        tree = ast.parse((ROOT / replacement).read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, subprocess.CalledProcessError):
+        return False
+    return any(
+        isinstance(node, ast.FunctionDef) and node.name == test
+        and any(isinstance(item, ast.Assert) for item in ast.walk(node))
+        for node in tree.body
+    )
+
+
 def check_test_counts(view: DiffView) -> list[str]:
     problems: list[str] = []
     for change in view.changes:
@@ -452,7 +497,7 @@ def check_test_counts(view: DiffView) -> list[str]:
         current = ROOT / change.path
         after = current.read_text(encoding="utf-8") if current.exists() else ""
         old_count, new_count = count_tests(before, suffix), count_tests(after, suffix)
-        if new_count < old_count:
+        if new_count < old_count and not approved_web_retirement(view, change):
             problems.append(f"test count fell in {change.path}: {old_count} -> {new_count}")
     return problems
 

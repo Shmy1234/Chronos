@@ -33,13 +33,13 @@ class _Replay:
             if index == 0:
                 self._next_decision_ns = event.ts_ns
             self._broker.apply_arrivals(self._book, event.ts_ns)
-            self._apply(event)
+            status = self._apply(event)
             self._decide()
             if observer and ((index + 1) % stride == 0 or index == len(events) - 1):
-                observer(self._frame(index + 1))
+                observer(self._frame(index + 1, event, status))
         return self._result(len(events))
 
-    def _frame(self, event_count: int) -> ReplayFrame:
+    def _frame(self, event_count: int, event: Event, status: Status) -> ReplayFrame:
         return ReplayFrame(
             event_count,
             self._ts_ns,
@@ -47,9 +47,11 @@ class _Replay:
             tuple(self._book.depth(Side.SELL, 8)),
             tuple(self._tape[-12:]),
             self._result(event_count),
+            event,
+            status,
         )
 
-    def _apply(self, event: Event) -> None:
+    def _apply(self, event: Event) -> Status:
         if event.kind in EVENT_MODES:
             order = Order(event.order_id, event.side, event.price, event.qty)
             status = self._book.submit(order, EVENT_MODES[event.kind], self._on_trade)
@@ -59,6 +61,7 @@ class _Replay:
             status = self._book.modify(event.order_id, event.price, event.qty, self._on_trade)
         if status is not Status.OK:
             self._rejected += 1
+        return status
 
     def _on_trade(self, trade: Trade) -> None:
         self._trades += 1

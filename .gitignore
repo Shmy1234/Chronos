@@ -21,3 +21,4 @@ dist/
 /context/
 src/chronos/*.so
 src/chronos/*.pyd
+src/chronos/*.pdb

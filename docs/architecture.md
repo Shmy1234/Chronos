@@ -1,6 +1,6 @@
-# Chronos: showcase architecture
+# Chronos: replay architecture
 
-Dependencies: `CLI/report -> replay -> book port + virtual broker -> model/types`. The native adapter implements the book port; C++ matching has no Python, file, clock or RNG dependency. The browser reads comparison JSON and never invents market data.
+Dependencies: `Desktop or CLI -> report -> replay -> book port + virtual broker -> model/types`. The native adapter implements the book port; C++ matching has no Python, file, clock or RNG dependency. The Tk desktop consumes the same in-memory report as the CLI.
 
 ## Components
 
@@ -13,15 +13,13 @@ Dependencies: `CLI/report -> replay -> book port + virtual broker -> model/types
 - `strategy.py`: passive quoter with a soft inventory threshold; delayed fills can overshoot it.
 - `report.py`: fresh strategies per model, identical events, final summaries and approximately 200 sampled frames.
 - `benchmark.py`: wall timing at the measurement boundary, separate parsing and replay samples.
-- `dashboard/src`: validated reports, replay state, market tables, chart, methodology and responsive theme tokens. Playback reads existing frames rather than rerunning the engine.
+- `desktop.py`: local CSV selection and keyboard navigation through simulated depth, maker matches and model outcomes.
 
 ## Contracts
 
 CSV: `ts_ns,kind,id,...`. Kinds `A`/`I` take `side,price,qty`; `M` takes `side,qty`; `X` cancels; `U` takes `price,qty`. Side is `B` or `S`. Field counts are exact and timestamps are nonnegative, nondecreasing signed 64-bit integers.
 
-Report schema 1 has classification `simulated`, seed provenance (null for imported logs), actual backend, parameters and summaries. Frames include event index, timestamp, up to eight levels per side, recent market matches and all model summaries. Hashes are hexadecimal strings, retaining all 64 bits in JavaScript. Imported browser files are limited in size and checked for safe integers. Financial accounting uses Python integers.
-
-The browser checks backend and seed metadata, positive depth/trade values, nonnegative counters, ordered frame indices and timestamps, final-event coverage and matching final summaries. It checks cash-plus-mark accounting with exact integer arithmetic before rendering. Market hash disagreements remain visible as integrity failures. Each load or import has a request sequence; only the newest request may update report, error or loading state, so a late sample response cannot replace an imported report.
+Report schema 1 has classification `simulated`, seed provenance (null for imported logs), actual backend, parameters and summaries. Frames include event index, timestamp, up to eight levels per side, recent market matches and all model summaries. Each sample identifies the last event, its order ID and status. Trades include maker IDs. Hashes are hexadecimal strings.
 
 ## Ordering and execution
 
@@ -35,12 +33,6 @@ Mark is the floored midpoint when both sides exist, else last market trade, else
 
 Order IDs and per-side level counts are bounded by configuration. Prices, quantities and aggregate level quantities fit signed 64-bit integers. Resting storage scales with order count; logs and reports are held in memory. This is not a constant-memory streaming engine.
 
-Invalid operations are rejected and counted. A replace can remove the old order before a rejected replacement; crossing orders can trade before a resting remainder is rejected. No transaction rollback is claimed. Invalid log structure or time fails the CLI; filesystem failures exit nonzero. Browser loading, empty, unavailable and malformed-import states allow sample recovery.
+Invalid operations are rejected and counted. A replace can remove the old order before a rejected replacement; crossing orders can trade before a resting remainder is rejected. No transaction rollback is claimed. Invalid log structure or time fails the CLI; filesystem failures exit nonzero. Invalid imports leave the current desktop replay intact.
 
-Reports are local static files. There are no credentials, remote APIs or server persistence. The demo binds Vite to loopback. Runtime configuration remains the documented environment; CLI seed/count/path options describe the workload.
-
-## Verification and remaining work
-
-Unit/property tests cover matching and accounting; CLI integration tests use real files. Native tests compare complete replay results for each model, with CI requiring a built binding. Browser checks cover workflow, viewport containment and axe AA tags, not a complete accessibility audit. Native local compilation, independent verification and mutation testing are outstanding.
-
-ADR 0002 records the current backend choice. Exchange data, binary feeds, a native scheduler, pool allocation and Electron packaging are outside this showcase.
+Native levels cache remaining lots and index FIFO members by sequence. Reductions retain sequence, increases rejoin at the tail. The reference implementation uses ordered dictionaries. Neither implementation scans a price queue to cancel by ID or read aggregate size. State hashing still visits every resting order.

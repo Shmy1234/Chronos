@@ -24,21 +24,8 @@ jobs:
         if: hashFiles('requirements-dev.txt') != ''
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements-dev.txt
+          python -m pip install -r requirements-dev.txt wheel
           if [ -f pyproject.toml ]; then python -m pip install --no-deps -e .; fi
-      - uses: actions/setup-node@v4
-        if: hashFiles('package.json') != ''
-        with:
-          node-version: lts/*
-          cache: npm
-      - name: Playwright browser
-        if: hashFiles('package.json') != ''
-        timeout-minutes: 10
-        env:
-          DEBIAN_FRONTEND: noninteractive
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
       - name: Rust components
         if: hashFiles('Cargo.toml') != ''
         run: rustup component add rustfmt clippy
@@ -51,7 +38,7 @@ jobs:
           GUARD_BASE: origin/${{ github.base_ref || 'main' }}
           GUARD_ALLOW_PROTECTED: ${{ contains(github.event.pull_request.labels.*.name, 'protected-change') && '1' || '0' }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then ./verify --full; else ./verify --fast; fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then xvfb-run -a ./verify --full; else xvfb-run -a ./verify --fast; fi
       - name: Native reference parity
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
@@ -59,12 +46,17 @@ jobs:
           ctest --test-dir build --output-on-failure
           python -c "import chronos._chronos_native"
           python -m pytest tests/test_native.py -q -rs
-      - name: Browser verification
-        if: hashFiles('package.json') != ''
-        timeout-minutes: 10
+      - name: Native wheel and CLI check
+        env:
+          CHRONOS_REQUIRE_NATIVE: "1"
+          CMAKE_BUILD_PARALLEL_LEVEL: "1"
         run: |
-          npm run build
-          npm run test:browser
+          python -m pip wheel --no-deps --no-build-isolation --wheel-dir artifacts/dist .
+          python -m venv artifacts/ci-clean
+          artifacts/ci-clean/bin/python -m pip install --no-deps artifacts/dist/*.whl
+          artifacts/ci-clean/bin/chronos demo --engine native --events 100 --output artifacts/ci-demo.json
+          artifacts/ci-clean/bin/chronos-bench --events 200 --repeats 2 --output artifacts/ci-bench.json
+          xvfb-run -a python -m pytest tests/test_desktop.py -q
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,3 +64,22 @@ jobs:
           name: verify-evidence
           path: artifacts/verify/
           retention-days: 3
+  windows-portable:
+    needs: verify
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.9"
+          architecture: x64
+      - run: python -m pip install -r requirements-dev.txt pyinstaller==6.22.3
+      - name: Build Windows Release ZIP
+        run: python scripts/build_portable.py
+      - name: Check extracted ZIP with Windows-only PATH
+        run: python scripts/check_portable.py
+      - name: Check Release parity, keyboard controls and CLI recovery
+        run: python -m pytest -q tests/test_native.py tests/test_desktop.py tests/test_cli_workflow.py

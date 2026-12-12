@@ -1,4 +1,9 @@
 # Chronos: context
+## Delivery contract
+- Desktop + CLI. Open directly in the working tool. No marketing homepage.
+- Release scenario: Replay fixed-point orders, cancellations and partial fills with price-time priority.
+- Use this repository's own ignored .env. Keep the CPU fixture runnable without paid services.
+- Verify failure handling, clean install, packaging and online CPU execution. Record commands and gaps in PROGRESS.md.
 ## Purpose
 Market backtests can mislead users when they assume favorable fills or immediate execution. Chronos gives trading infrastructure engineers, students and market researchers deterministic replay with explicit execution assumptions.
 ## Required release
@@ -9,7 +14,7 @@ Market backtests can mislead users when they assume favorable fills or immediate
 ## Optional extensions
 - Optional: io_uring after compatible Linux runner verification and measurement.
 - Optional: larger event replay when data rights and resource budgets permit.
-- Optional: an Electron terminal where useful.
+- Desktop uses Python Tk with simulated P&L chart, timed playback, seek, error recovery, and the same simulated reports as the CLI (`chronos`, `chronos-bench`). See [release audit](release.md).
 - Optional: multi-exchange, feed-network and execution-sensitivity simulation.
 ## Out of scope
 - Required paid historical feeds or live trading.
@@ -23,7 +28,6 @@ Market backtests can mislead users when they assume favorable fills or immediate
 - Python for bindings, experiments and uncertainty analysis.
 - Candidate: CMake for native builds; pybind11 for bindings; NumPy/SciPy for analysis.
 - Optional technologies: io_uring for measured Linux I/O experiments; POSIX sockets for feed simulation.
-- Optional technologies: TypeScript/Electron for an interactive terminal.
 ## Engineering constraints
 - Develop, install, test, benchmark, package and demonstrate online on CPUs without mandatory spend.
 - Start with the unverified planning envelope of 2 vCPUs, 4 GB RAM and 10 GB storage.
@@ -36,11 +40,14 @@ Market backtests can mislead users when they assume favorable fills or immediate
 - Report parsing, matching and end-to-end simulation latency separately.
 - Measure throughput, memory and deterministic state hashes under documented workloads.
 - Label queue, latency and fill assumptions; report sensitivity and repeated-run variation.
-- Registry status is planning, with no verified release.
+- Existing implementation. Verify from a clean install before any release claim.
 ## Key risks
 - Replay data cannot establish actual fills for counterfactual orders.
 - Lawful sample access and optional platform support remain to be verified.
 ## Open questions for the owner
 - Which lawful market samples and matching semantics should the first release support?
 - Which online CPU runner and fallback support native builds and Python packaging?
-- Is the staged Electron terminal still useful for this project?
+- Which platforms require bundled native wheels and a standalone desktop installer?
+
+## Windows release candidate
+The desktop and CLI share sampled comparison reports. The portable builder targets CPython 3.11.9 x64 with a Release native module. Run scripts/check_portable.py after packaging. See [verification](../PROGRESS.md) for local evidence and outstanding external work.
