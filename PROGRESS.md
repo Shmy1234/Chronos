@@ -3,6 +3,7 @@
 Local Windows CPU work on work/release-readiness. See [audit and test plan](docs/release.md).
 
 ## Implemented
+- 2026-12-12: targeted desktop design fixes: clam theme from the project palette, replaced model colors, UI font with monospace tables, empty-state text, minimum size, screenshot at docs/images/desktop.png.
 
 - Tk desktop and CLI share simulated integer-tick replay. Desktop opens directly on a six-event synthetic fixture. Includes a pure-Tk simulated P&L chart with click-to-seek, synced seek slider, Play/Pause timed playback (`<space>`), step/jump controls (`Previous`, `Next`, `Final`, `First difference`, `Sample`), and asynchronous CSV loading with a `Cancel` button and inline error recovery that preserves the active replay when a load is cancelled or fails. Frames expose maker IDs and sampled event status. The old web build, UI, tests and instructions are retired. Protected npm lockfile remains unused.
 - Native price levels cache total lots and index orders by sequence. Python queues use ordered dictionaries. Native smoke covers a middle cancellation, reduction, increased quantity losing priority, multi-maker fill and final removal. Python parity compares all three models.

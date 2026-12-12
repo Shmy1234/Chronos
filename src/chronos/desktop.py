@@ -23,11 +23,31 @@ FIXTURE = """0,A,1,S,101,2
 4,X,2
 """
 
-MODEL_COLORS: dict[str, str] = {
-    "optimistic": "#4cc9f0",
-    "realistic": "#80ed99",
-    "pessimistic": "#f77f00",
+PALETTE = {
+    "background": "#15191D",
+    "text": "#E4E9E9",
+    "secondary": "#9EA9AD",
+    "accent": "#64B69F",
+    "accent_text": "#0E1215",
+    "surface": "#1D252A",
+    "divider": "#374247",
 }
+MODEL_COLORS: dict[str, str] = {
+    "optimistic": "#64B69F",
+    "realistic": "#E4E9E9",
+    "pessimistic": "#D9A441",
+}
+MODEL_DASHES: dict[str, tuple[int, ...]] = {
+    "optimistic": (),
+    "realistic": (6, 3),
+    "pessimistic": (2, 2),
+}
+EMPTY_TEXT = (
+    "No events loaded. Choose Open CSV to replay an event log, "
+    "or choose Sample to load the built-in simulated log."
+)
+UI_FONT = ("Segoe UI", 10)
+MONO_FONT = ("Consolas", 10)
 DEFAULT_INTERVAL_MS = 250
 MAX_DESKTOP_EVENTS = 100_000
 MAX_DESKTOP_ORDER_ID = 1_000_000
@@ -156,28 +176,80 @@ class ReplayController:
 
 def screen(report: ComparisonReport, index: int) -> str:
     if not report["frames"]:
-        return "No events in this log."
+        return EMPTY_TEXT
     frame = report["frames"][index]
     lines = [
         f"SIMULATED    {report['engine']}    Event {frame['event_index']} / "
         f"{report['event_count']}    {frame['ts_ns']} ns",
         f"{frame['action']} #{frame['order_id']}    {frame['status']}",
         "",
-        "DEPTH     price x quantity",
+        "Depth    price x quantity",
     ]
     for name, levels in (("Bids", frame["bids"]), ("Asks", frame["asks"])):
         lines.append(name + "   " + ("   ".join(f"{p} x {q}" for p, q in levels) or "-"))
-    lines.extend(["", "MODEL             FILLS    POSITION       P&L    LATENCY (ns)   QUEUE"])
+    lines.extend(["", "Model             Fills    Position       P&L    Latency (ns)   Queue"])
     for model in frame["models"]:
         lines.append(
             f"{model['name']:<16}{model['fills']:>7}{model['position']:>12}"
             f"{model['pnl']:>10}{model['latency_ns']:>16}   {model['queue_rule']}"
         )
-    lines.extend(["", "RECENT MATCHES    newest first"])
+    lines.extend(["", "Recent matches    newest first"])
     lines.extend(
         f"Maker #{t['maker_id']}   {t['side']}   {t['qty']} @ {t['price']}" for t in frame["trades"]
     )
     return "\n".join(lines)
+
+
+def mono_line(line: str, names: set[str]) -> bool:
+    if line.startswith(("Bids", "Asks", "Maker #", "Model ")):
+        return True
+    return any(line.startswith(name) for name in names)
+
+
+def apply_theme(root: "tk.Tk") -> None:
+    colors = PALETTE
+    style = ttk.Style(root)
+    style.theme_use("clam")
+    root.configure(background=colors["background"])
+    style.configure(".", background=colors["background"], foreground=colors["text"], font=UI_FONT)
+    style.configure("TFrame", background=colors["background"])
+    style.configure("TLabel", background=colors["background"], foreground=colors["text"])
+    style.configure("Status.TLabel", foreground=colors["secondary"])
+    style.configure("TSeparator", background=colors["divider"])
+    style.configure(
+        "TButton",
+        background=colors["surface"],
+        foreground=colors["text"],
+        bordercolor=colors["divider"],
+        lightcolor=colors["surface"],
+        darkcolor=colors["surface"],
+        focuscolor=colors["accent"],
+        padding=(6, 4),
+    )
+    style.map(
+        "TButton",
+        background=[("active", colors["divider"])],
+        foreground=[("disabled", colors["secondary"])],
+    )
+    style.configure(
+        "Accent.TButton",
+        background=colors["accent"],
+        foreground=colors["accent_text"],
+        bordercolor=colors["accent"],
+        lightcolor=colors["accent"],
+        darkcolor=colors["accent"],
+    )
+    style.map(
+        "Accent.TButton",
+        background=[("active", "#7CC7B1")],
+        foreground=[("disabled", colors["secondary"])],
+    )
+    style.configure(
+        "Horizontal.TScale",
+        background=colors["background"],
+        troughcolor=colors["divider"],
+        bordercolor=colors["divider"],
+    )
 
 
 @dataclass
@@ -229,39 +301,51 @@ class DesktopApp:
         self._syncing_scale = False
 
         self.root.title("Chronos  |  Simulated replay")
-        bar = ttk.Frame(root, padding=10)
+        root.minsize(1040, 560)
+        root.geometry("1100x700")
+        apply_theme(root)
+        bar = ttk.Frame(root, padding=(16, 12, 16, 8))
         bar.pack(fill="x")
-        ttk.Button(bar, text="Open CSV", command=self.choose).pack(side="left")
+        ttk.Button(bar, text="Open CSV", style="Accent.TButton", command=self.choose).pack(
+            side="left"
+        )
         ttk.Button(bar, text="Sample", command=self.load_sample).pack(side="left", padx=(6, 0))
         self.cancel_button = ttk.Button(
             bar, text="Cancel", command=self.cancel_load, state="disabled"
         )
         self.cancel_button.pack(side="left", padx=(6, 0))
         self.play_button = ttk.Button(bar, text="Play", command=self.toggle_play)
-        self.play_button.pack(side="left", padx=6)
+        self.play_button.pack(side="left", padx=(18, 0))
         self.previous = ttk.Button(
             bar, text="Previous", command=lambda: self.show(self.controller.index - 1)
         )
         self.following = ttk.Button(
             bar, text="Next", command=lambda: self.show(self.controller.index + 1)
         )
-        self.previous.pack(side="left")
+        self.previous.pack(side="left", padx=(6, 0))
         self.following.pack(side="left", padx=(6, 0))
         ttk.Button(bar, text="Final", command=lambda: self.show(self.controller.last_index)).pack(
-            side="left", padx=6
+            side="left", padx=(6, 0)
         )
         self.difference = ttk.Button(bar, text="First difference")
-        self.difference.pack(side="left")
+        self.difference.pack(side="left", padx=(6, 0))
+        ttk.Separator(root).pack(fill="x")
 
-        seek_bar = ttk.Frame(root, padding=(10, 0, 10, 6))
+        status_bar = ttk.Frame(root, padding=(16, 6))
+        status_bar.pack(side="bottom", fill="x")
+        self.status_label = ttk.Label(status_bar, text="", style="Status.TLabel")
+        self.status_label.pack(side="left")
+        ttk.Separator(root).pack(side="bottom", fill="x")
+
+        seek_bar = ttk.Frame(root, padding=(16, 10, 16, 6))
         seek_bar.pack(fill="x")
         self.scale = ttk.Scale(seek_bar, from_=0, to=0, orient="horizontal", command=self._on_scale)
         self.scale.pack(side="left", expand=True, fill="x")
-        self.status_label = ttk.Label(seek_bar, text="")
-        self.status_label.pack(side="right", padx=(10, 0))
 
-        self.canvas = tk.Canvas(root, height=120, bg="#15191d", highlightthickness=0)
-        self.canvas.pack(fill="x", padx=10, pady=(0, 6))
+        self.canvas = tk.Canvas(
+            root, height=140, bg=PALETTE["surface"], highlightthickness=0, borderwidth=0
+        )
+        self.canvas.pack(fill="x", padx=16, pady=(0, 8))
         self.canvas.bind("<Button-1>", self._on_canvas_click)
         self.canvas.bind("<Configure>", lambda _: self._draw_chart())
 
@@ -269,13 +353,17 @@ class DesktopApp:
             root,
             width=90,
             height=22,
-            padx=18,
-            pady=14,
-            bg="#15191d",
-            fg="#e4e9e9",
-            font="TkFixedFont",
+            padx=16,
+            pady=12,
+            bg=PALETTE["background"],
+            fg=PALETTE["text"],
+            font=UI_FONT,
             wrap="word",
+            relief="flat",
+            borderwidth=0,
+            highlightthickness=0,
         )
+        self.view.tag_configure("mono", font=MONO_FONT)
         self.view.pack(expand=True, fill="both")
 
         self.root.bind("<Left>", lambda _: self.show(self.controller.index - 1))
@@ -365,22 +453,28 @@ class DesktopApp:
         height = max(80, self.canvas.winfo_height())
         series = chart_series(self.controller.report)
         scaled, zero_y = scale_series(series, width, height)
-        self.canvas.create_line(12, zero_y, width - 12, zero_y, fill="#2e3840", dash=(3, 3))
+        self.canvas.create_line(
+            12, zero_y, width - 12, zero_y, fill=PALETTE["divider"], dash=(3, 3)
+        )
         for name, pts in scaled.items():
             color = MODEL_COLORS.get(name, "#e4e9e9")
             if len(pts) > 1:
                 flat = [coord for pt in pts for coord in pt]
-                self.canvas.create_line(*flat, fill=color, width=2)
+                dash = MODEL_DASHES.get(name, ())
+                self.canvas.create_line(*flat, fill=color, width=2, dash=dash)
             elif len(pts) == 1:
                 x, y = pts[0]
                 self.canvas.create_oval(x - 3, y - 3, x + 3, y + 3, fill=color, outline="")
         self._draw_cursor()
-        x_pos = 14
+        x_pos = 16
         for name, color in MODEL_COLORS.items():
-            self.canvas.create_text(
-                x_pos, 10, text=name, fill=color, anchor="nw", font="TkFixedFont"
+            self.canvas.create_line(
+                x_pos, 18, x_pos + 22, 18, fill=color, width=2, dash=MODEL_DASHES[name]
             )
-            x_pos += 95
+            label = self.canvas.create_text(
+                x_pos + 28, 10, text=name, fill=PALETTE["text"], anchor="nw", font=UI_FONT
+            )
+            x_pos = int(self.canvas.bbox(label)[2]) + 20
 
     def _draw_cursor(self) -> None:
         self.canvas.delete("cursor")
@@ -391,7 +485,7 @@ class DesktopApp:
             denom = max(1, count - 1)
             cursor_x = 12.0 + (self.controller.index / denom) * max(1.0, float(width - 24))
             self.canvas.create_line(
-                cursor_x, 8, cursor_x, height - 8, fill="#ffffff", dash=(2, 2), tags="cursor"
+                cursor_x, 8, cursor_x, height - 8, fill=PALETTE["text"], dash=(2, 2), tags="cursor"
             )
 
     def show(self, target: int) -> None:
@@ -411,7 +505,15 @@ class DesktopApp:
         self.status_label.configure(text=status)
         self.view.configure(state="normal")
         self.view.delete("1.0", "end")
-        self.view.insert("1.0", screen(self.controller.report, index))
+        text = screen(self.controller.report, index)
+        names = {
+            model["name"]
+            for frame in self.controller.report["frames"][:1]
+            for model in frame["models"]
+        }
+        for number, line in enumerate(text.split(chr(10)), start=1):
+            tags = ("mono",) if mono_line(line, names) else ()
+            self.view.insert(f"{number}.0", line + chr(10), tags)
         self.view.configure(state="disabled")
         self._draw_cursor()
 
