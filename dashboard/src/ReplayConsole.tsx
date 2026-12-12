@@ -1,9 +1,43 @@
+import { useEffect, useMemo, useRef } from "react";
 import { Chart } from "./Chart";
 import { Depth, Tape } from "./Market";
 import { ReplayTransport } from "./ReplayTransport";
-import { format, signed, title, type Summary } from "./data";
+import { format, signed, title, type Frame, type Summary } from "./data";
 import { modelHotkeys, queueLabels, rules } from "./rules";
 import type { ReplayState } from "./useReplay";
+
+function firstDifference(frames: Frame[]) {
+  return frames.findIndex(({ models: [first, ...others] }) =>
+    others.some(
+      (model) =>
+        model.fills !== first.fills ||
+        model.position !== first.position ||
+        model.cash !== first.cash ||
+        model.pnl !== first.pnl,
+    ),
+  );
+}
+
+function usePauseOffscreen({ playing, setPlaying }: ReplayState) {
+  const models = useRef<HTMLElement>(null);
+  const chart = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!playing || !models.current || !chart.current) return;
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.intersectionRatio > 0) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      if (visible.size === 0) setPlaying(false);
+    });
+    observer.observe(models.current);
+    observer.observe(chart.current);
+    return () => observer.disconnect();
+  }, [playing, setPlaying]);
+  return { models, chart };
+}
 
 function ExecutionLens({ model }: { model: Summary }) {
   return (
@@ -56,9 +90,12 @@ function ExecutionLens({ model }: { model: Summary }) {
 }
 
 export function ReplayConsole({ state }: { state: ReplayState }) {
-  const { index, selected, setSelected } = state;
+  const { index, selected, setSelected, setIndex, setPlaying } = state;
   const report = state.report!;
   const frame = state.frame!;
+  const divergence = useMemo(() => firstDifference(report.frames), [report]);
+  const divergenceFrame = report.frames[divergence];
+  const visibility = usePauseOffscreen(state);
   const activeModel =
     frame.models.find((model) => model.name === selected) ?? frame.models[1];
   const hashesAgree =
@@ -87,7 +124,10 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
         </span>
       </div>
       <section
-        className="model-grid"
+        ref={visibility.models}
+        className={
+          index === divergence ? "model-grid at-difference" : "model-grid"
+        }
         aria-label="Simulated execution model results"
       >
         {frame.models.map((model) => (
@@ -108,7 +148,12 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
             <span className="pnl-number">
               {signed(model.pnl)} <small>ticks x lots</small>
             </span>
-            <span className="model-fills">{format(model.fills)} fills</span>
+            <span className="model-fills">
+              <span>
+                {format(model.fills)} {model.fills === 1 ? "fill" : "fills"}
+              </span>
+              <span>{signed(model.position)} lots</span>
+            </span>
             <span className="model-rule">
               {queueLabels[model.queue_rule] ?? model.queue_rule}
             </span>
@@ -123,6 +168,7 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
       />
       <div className="workbench">
         <section
+          ref={visibility.chart}
           className="panel performance-panel"
           aria-labelledby="performance-title"
         >
@@ -136,6 +182,7 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
           <Chart
             frames={report.frames}
             index={index}
+            divergence={divergence}
             selected={selected}
             onSelect={setSelected}
           />
@@ -146,6 +193,25 @@ export function ReplayConsole({ state }: { state: ReplayState }) {
               </strong>{" "}
               optimistic minus pessimistic at this frame.
             </p>
+            {divergenceFrame ? (
+              <div className="divergence-control">
+                <button
+                  aria-describedby="divergence-event"
+                  onClick={() => {
+                    setPlaying(false);
+                    setIndex(divergence);
+                  }}
+                >
+                  First sampled difference
+                </button>
+                <span id="divergence-event">
+                  Event {format(divergenceFrame.event_index)} ·{" "}
+                  {(divergenceFrame.ts_ns / 1e6).toFixed(3)} ms simulated
+                </span>
+              </div>
+            ) : (
+              <p>No execution difference in the sampled frames.</p>
+            )}
           </div>
         </section>
         <Depth frame={frame} />

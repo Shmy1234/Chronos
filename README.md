@@ -18,7 +18,7 @@ In PowerShell with script execution restricted, use `npm.cmd run demo`. Keep por
 
 1. Compare simulated P&L across the three model cards (`1`, `2`, `3` hotkeys or click).
 2. Press **Play replay** (`Space`), step frames (`Left`/`Right`), jump (`Home`/`End`), or drag the timeline: depth, midpoint, spread, tape and model outcomes follow real generated frames.
-3. Select an execution lens to inspect latency, queue rule, fills, position, cash balance and mark price. Deep-link URLs preserve `model`, `event`, `view`, `theme` and `speed` across reloads; export the evidence as JSON.
+3. Jump to **First sampled difference** on the P&L chart to compare fills and positions, even when the P&L lines overlap. Select an execution lens to inspect the queue rule, latency, cash balance and mark price at that frame. Deep links preserve the replay state, and **Export JSON** saves the comparison report.
 
 ![Chronos replay console in dark theme: generated model results, timeline, depth and trades](docs/images/replay.png)
 
@@ -120,9 +120,9 @@ On Windows, launch the verification script with Git Bash: `bash ./verify --fast`
 - No fees, market impact or feed-network calibration. Model names describe assumptions; P&L ordering is not guaranteed.
 - The quoter has a soft inventory threshold. Pending orders can fill later and overshoot it; this is not a production risk system.
 - Virtual orders do not consume the market book. Hypothetical orders can reuse historical liquidity.
-- Reports contain sampled frames. The UI requires JavaScript-safe integers; hashes are hexadecimal strings.
+- Reports contain sampled frames. The first difference is limited to recorded samples. The UI requires JavaScript-safe integers, and hashes are hexadecimal strings.
 - The map-based native book has no optimized pool, binary parser, native scheduler or performance claim. Its build remains locally unverified.
-- Browser dashboard only; Electron packaging and public hosting are not included.
+- Browser dashboard and local CLI. The [desktop feasibility review](.plans/desktop-feasibility.md) covers local file workflows and packaging trade-offs.
 - The spec remains draft. No owner-approved acceptance suite, mutation test result or independent review is claimed.
 
 Current checks and handoff restrictions: [PROGRESS.md](PROGRESS.md).
