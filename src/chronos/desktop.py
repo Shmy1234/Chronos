@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from chronos.log_io import read_log
+from chronos.log_io import LogError, read_log
 from chronos.report import ComparisonReport, comparison_report
 
 try:
@@ -29,6 +29,26 @@ MODEL_COLORS: dict[str, str] = {
     "pessimistic": "#f77f00",
 }
 DEFAULT_INTERVAL_MS = 250
+MAX_DESKTOP_EVENTS = 100_000
+MAX_DESKTOP_ORDER_ID = 1_000_000
+
+
+def desktop_report(path: Path, engine: str) -> ComparisonReport:
+    limit = 8 * 1024 * 1024
+    with path.open("rb") as stream:
+        data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("Desktop files must be at most 8 MiB. Open a smaller sample.")
+    text = data.decode("utf-8")
+    if sum(bool(line) for line in text.splitlines()) > MAX_DESKTOP_EVENTS:
+        raise ValueError("Desktop replay supports 100,000 events. Open a smaller sample.")
+    try:
+        events = read_log(text)
+    except LogError as error:
+        raise ValueError("Invalid Chronos CSV. Check event fields and timestamp order.") from error
+    if any(event.order_id > MAX_DESKTOP_ORDER_ID for event in events):
+        raise ValueError("Desktop order IDs must be at most 1,000,000. Remap sparse IDs.")
+    return comparison_report(events, engine=engine)
 
 
 def sample(engine: str) -> ComparisonReport:
@@ -260,7 +280,10 @@ class DesktopApp:
 
         self.root.bind("<Left>", lambda _: self.show(self.controller.index - 1))
         self.root.bind("<Right>", lambda _: self.show(self.controller.index + 1))
-        self.root.bind("<space>", lambda _: self.toggle_play())
+        self.root.bind(
+            "<space>",
+            lambda event: None if isinstance(event.widget, ttk.Button) else self.toggle_play(),
+        )
         self.root.bind("<Home>", lambda _: self.show(0))
         self.root.bind("<End>", lambda _: self.show(self.controller.last_index))
         self.reset()
@@ -351,17 +374,25 @@ class DesktopApp:
             elif len(pts) == 1:
                 x, y = pts[0]
                 self.canvas.create_oval(x - 3, y - 3, x + 3, y + 3, fill=color, outline="")
-        count = len(self.controller.report["frames"])
-        if count:
-            denom = max(1, count - 1)
-            cursor_x = 12.0 + (self.controller.index / denom) * max(1.0, float(width - 24))
-            self.canvas.create_line(cursor_x, 8, cursor_x, height - 8, fill="#ffffff", dash=(2, 2))
+        self._draw_cursor()
         x_pos = 14
         for name, color in MODEL_COLORS.items():
             self.canvas.create_text(
                 x_pos, 10, text=name, fill=color, anchor="nw", font="TkFixedFont"
             )
             x_pos += 95
+
+    def _draw_cursor(self) -> None:
+        self.canvas.delete("cursor")
+        height = max(80, self.canvas.winfo_height())
+        width = max(200, self.canvas.winfo_width())
+        count = len(self.controller.report["frames"])
+        if count:
+            denom = max(1, count - 1)
+            cursor_x = 12.0 + (self.controller.index / denom) * max(1.0, float(width - 24))
+            self.canvas.create_line(
+                cursor_x, 8, cursor_x, height - 8, fill="#ffffff", dash=(2, 2), tags="cursor"
+            )
 
     def show(self, target: int) -> None:
         index = self.controller.seek(target)
@@ -382,7 +413,7 @@ class DesktopApp:
         self.view.delete("1.0", "end")
         self.view.insert("1.0", screen(self.controller.report, index))
         self.view.configure(state="disabled")
-        self._draw_chart()
+        self._draw_cursor()
 
     def reset(self) -> None:
         self._cancel_timer()
@@ -391,6 +422,7 @@ class DesktopApp:
             state="normal" if target is not None else "disabled",
             command=lambda: self.show(target or 0),
         )
+        self._draw_chart()
         self.show(0)
 
     def toggle_play(self) -> None:
@@ -425,9 +457,7 @@ class DesktopApp:
             return
         target = Path(filename)
         self.load_async(
-            lambda: comparison_report(
-                read_log(target.read_text(encoding="utf-8")), engine=self.engine
-            ),
+            lambda: desktop_report(target, self.engine),
             label=target.name,
         )
 
@@ -435,11 +465,7 @@ class DesktopApp:
 def launch(path: Path | None, engine: str) -> None:
     if not HAS_TK:
         raise ValueError("desktop requires Python with Tk support")
-    report = (
-        sample(engine)
-        if path is None
-        else comparison_report(read_log(path.read_text(encoding="utf-8")), engine=engine)
-    )
+    report = sample(engine) if path is None else desktop_report(path, engine)
     try:
         root = tk.Tk()
     except tk.TclError as error:

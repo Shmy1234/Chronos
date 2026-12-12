@@ -48,3 +48,6 @@ Market backtests can mislead users when they assume favorable fills or immediate
 - Which lawful market samples and matching semantics should the first release support?
 - Which online CPU runner and fallback support native builds and Python packaging?
 - Which platforms require bundled native wheels and a standalone desktop installer?
+
+## Windows release candidate
+The desktop and CLI share sampled comparison reports. The portable builder targets CPython 3.11.9 x64 with a Release native module. Run scripts/check_portable.py after packaging. See [verification](../PROGRESS.md) for local evidence and outstanding external work.

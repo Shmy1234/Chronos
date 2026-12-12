@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
 from setuptools import Extension, setup
 from setuptools.command.build_ext import build_ext
+from setuptools.errors import ExecError
 
 
 class CMakeExtension(Extension):
@@ -48,6 +48,7 @@ class OptionalCMakeBuild(build_ext):
             cmake,
             "--build",
             str(build_temp),
+            "--clean-first",
             "--target",
             "_chronos_native",
             "--config",
@@ -56,9 +57,9 @@ class OptionalCMakeBuild(build_ext):
             "1",
         ]
         try:
-            subprocess.run(configure_cmd, check=True)  # noqa: S603
-            subprocess.run(build_cmd, check=True)  # noqa: S603
-        except (OSError, subprocess.CalledProcessError) as error:
+            self.spawn(configure_cmd)
+            self.spawn(build_cmd)
+        except (OSError, ExecError) as error:
             if require_native:
                 raise RuntimeError(f"Native extension build failed: {error}") from error
             self.announce(
@@ -67,11 +68,11 @@ class OptionalCMakeBuild(build_ext):
             )
             return
 
-        built_candidates = list(source_dir.glob("src/chronos/_chronos_native*.*"))
-        for candidate in built_candidates:
-            if candidate.suffix in {".pyd", ".so"}:
+        candidate = source_dir / "src" / "chronos" / ext_fullpath.name
+        if candidate.is_file():
+            if candidate.resolve() != ext_fullpath:
                 shutil.copy2(candidate, ext_fullpath)
-                return
+            return
         if require_native:
             raise RuntimeError("Native extension built but binary was not found")
 

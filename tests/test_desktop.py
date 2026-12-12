@@ -1,17 +1,20 @@
 import threading
 import tkinter as tk
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
 from chronos.desktop import (
-    HAS_TK,
     DesktopApp,
     ReplayController,
     chart_series,
+    desktop_report,
+    first_difference,
     index_from_x,
     sample,
     scale_series,
+    screen,
     start_async_load,
 )
 from chronos.generator import GeneratorConfig, generate
@@ -65,42 +68,58 @@ def test_replay_controller_playback_seek_and_error_recovery() -> None:
     assert ctrl.playing is False
     assert ctrl.step() is False
 
-    # Toggling play at the end restarts from frame 0
     assert ctrl.toggle_play() is True
     assert ctrl.index == 0
 
-    # Error recovery preserves existing report and index, pauses playback
     ctrl.seek(3)
     ctrl.playing = True
 
-    def bad_loader() -> object:
+    def bad_loader() -> ComparisonReport:
         raise ValueError("corrupt CSV row")
 
-    assert ctrl.load_report(bad_loader) is False  # type: ignore[arg-type]
+    assert ctrl.load_report(bad_loader) is False
     assert ctrl.playing is False
     assert ctrl.index == 3
     assert ctrl.report is report
     assert ctrl.last_error == "corrupt CSV row"
 
-    # Successful reload clears error and resets to frame 0
     assert ctrl.load_report(lambda: sample("reference")) is True
     assert ctrl.index == 0
     assert ctrl.last_error is None
 
-    # Empty report cannot play
     empty_ctrl = ReplayController(comparison_report([]))
     assert empty_ctrl.toggle_play() is False
 
 
-@pytest.mark.skipif(not HAS_TK, reason="Tk not available")
-def test_desktop_app_widget_playback_and_seek() -> None:
+@pytest.fixture(scope="module")
+def desktop_root() -> Iterator[tk.Tk]:
+    root = tk.Tk()
     try:
-        root = tk.Tk()
-    except tk.TclError:
-        pytest.skip("Display unavailable")
+        yield root
+    finally:
+        root.destroy()
+
+
+def test_desktop_app_widget_playback_and_seek(desktop_root: tk.Tk) -> None:
+    root = desktop_root
     try:
         app = DesktopApp(root, sample("reference"), "reference")
         root.update()
+        app.play_button.focus_force()
+        root.update()
+        app.play_button.event_generate("<space>")
+        assert app.controller.playing
+        app.toggle_play()
+        root.focus_force()
+        root.update()
+        for key, index in [
+            ("End", app.controller.last_index),
+            ("Home", 0),
+            ("Right", 1),
+            ("Left", 0),
+        ]:
+            root.event_generate(f"<{key}>")
+            assert app.controller.index == index
         app.show(2)
         assert app.controller.index == 2
         assert "Frame 3 / 6" in str(app.status_label.cget("text"))
@@ -112,7 +131,8 @@ def test_desktop_app_widget_playback_and_seek() -> None:
         assert app.controller.index == 0
         assert app.controller.playing is False
     finally:
-        root.destroy()
+        for child in root.winfo_children():
+            child.destroy()
 
 
 def test_start_async_load_success_cancel_and_error() -> None:
@@ -145,17 +165,14 @@ def test_start_async_load_success_cancel_and_error() -> None:
     assert cancel_task.error is None
 
 
-@pytest.mark.skipif(not HAS_TK, reason="Tk not available")
-def test_desktop_app_async_large_log_cancel_and_error_recovery(tmp_path: Path) -> None:
-    try:
-        root = tk.Tk()
-    except tk.TclError:
-        pytest.skip("Display unavailable")
+def test_desktop_app_async_large_log_cancel_and_error_recovery(
+    tmp_path: Path, desktop_root: tk.Tk
+) -> None:
+    root = desktop_root
     try:
         app = DesktopApp(root, sample("reference"), "reference")
         root.update()
 
-        # 1. Async load of a 1,500-event synthetic CSV
         csv_path = tmp_path / "large.csv"
         csv_path.write_text(
             write_log(generate(GeneratorConfig(seed=11, events=1_500))), encoding="utf-8"
@@ -172,7 +189,6 @@ def test_desktop_app_async_large_log_cancel_and_error_recovery(tmp_path: Path) -
         assert app.controller.report["event_count"] == 1_500
         assert app.controller.last_error is None
 
-        # 2. Cancel mid-load preserves the 1,500-event report and current index
         app.show(2)
         gate = threading.Event()
         app.load_async(
@@ -186,7 +202,6 @@ def test_desktop_app_async_large_log_cancel_and_error_recovery(tmp_path: Path) -
         assert app.controller.index == 2
         assert app.controller.last_error == "Load cancelled"
 
-        # 3. Async error preserves the 1,500-event report and records error
         def bad_async() -> ComparisonReport:
             raise ValueError("bad row 42")
 
@@ -197,4 +212,53 @@ def test_desktop_app_async_large_log_cancel_and_error_recovery(tmp_path: Path) -
         assert app.controller.index == 2
         assert app.controller.last_error == "bad row 42"
     finally:
-        root.destroy()
+        for child in root.winfo_children():
+            child.destroy()
+
+
+def test_desktop_rejects_oversized_logs_before_replay(tmp_path: Path) -> None:
+    path = tmp_path / "large.csv"
+    for data, message in [
+        (b"0,X,1\n" * 100001, "100,000"),
+        (b"x" * (8388608 + 1), "8 MiB"),
+        (b"0,X,1000001", "Remap"),
+    ]:
+        path.write_bytes(data)
+        with pytest.raises(ValueError, match=message):
+            desktop_report(path, "reference")
+
+
+def test_equal_pnl_does_not_hide_fill_divergence() -> None:
+    report = sample("reference")
+    for model in report["frames"][0]["models"]:
+        model["pnl"] = 0
+        model["position"] = 0
+        model["fills"] = 0
+    report["frames"][0]["models"][1]["fills"] = 1
+    assert first_difference(report) == 0
+
+
+def test_depth_matches_and_models_follow_frame() -> None:
+    report = sample("reference")
+    first = screen(report, 0)
+    assert "101 x 2" in first
+    assert "Maker #" not in first
+    traded = screen(report, 3)
+    assert "Maker #3" in traded
+    assert all(name in traded for name in ("optimistic", "realistic", "pessimistic"))
+    assert screen(comparison_report([], engine="reference"), 0) == "No events in this log."
+
+
+def test_bad_csv_keeps_private_data_out_of_desktop_errors(tmp_path: Path) -> None:
+    path = tmp_path / "orders.csv"
+    path.write_text("private-data", encoding="utf-8")
+    ctrl = ReplayController(sample("reference"))
+    ctrl.seek(2)
+    previous = ctrl.report
+    assert not ctrl.load_report(lambda: desktop_report(path, "reference"))
+    assert ctrl.last_error
+    assert "private-data" not in ctrl.last_error
+    assert ctrl.report is previous
+    assert ctrl.index == 2
+    assert ctrl.load_report(lambda: sample("reference"))
+    assert ctrl.last_error is None

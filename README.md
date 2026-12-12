@@ -19,11 +19,11 @@ chronos demo --engine reference --events 100
 chronos-bench --events 1000 --output artifacts/timing.json
 ```
 
-The [CSV contract and execution rules](docs/architecture.md) describe event ordering, queue assumptions and sampled frames. The three virtual strategies never consume book liquidity. All outcomes are simulated. Large files load synchronously in memory.
+The [CSV contract and execution rules](docs/architecture.md) describe event ordering, queue assumptions and sampled frames. The three virtual strategies never consume book liquidity. All outcomes are simulated. CLI and startup loads are synchronous. Open CSV uses a worker. Replay keeps events and sampled frames in memory.
 
 ## Native development
 
-Use a virtual environment, a C++20 compiler and CMake. An editable install exposes the compiled module under src. The regular wheel contains the reference path only.
+Use a virtual environment, a C++20 compiler and CMake. An editable install exposes the compiled module under src. Set CHRONOS_REQUIRE_NATIVE=1 to fail a wheel build if the native extension cannot be built. Widget tests require Tk and a display. Use xvfb-run -a python -m pytest on headless Linux.
 
 ```sh
 python -m pip install -r requirements-dev.txt -e .
@@ -35,3 +35,15 @@ python -m chronos demo --engine native
 ```
 
 See [source review and test plan](docs/release.md) and [verification status](PROGRESS.md).
+
+
+## Windows portable build
+
+Use Windows x64 CPython 3.11.9, Visual Studio 2022 C++ tools, CMake, the dev requirements and PyInstaller (tested with 6.22.3, including pefile). Run the commands sequentially because CMake configurations share the source binding path.
+
+~~~powershell
+python scripts/build_portable.py
+python scripts/check_portable.py
+~~~
+
+The builder recompiles Release with the static MSVC runtime, checks PE imports and compares the packaged extension byte for byte. The fresh extraction test exercises the GUI, native selection, parity and error paths. See [portable instructions](docs/portable/README.md) for the ZIP under artifacts/release and desktop limits.
