@@ -20,16 +20,16 @@ function chartScale(frames: Frame[], width: number) {
   const maximum = high + padding;
   const y = (value: number) =>
     212 - ((value - minimum) / (maximum - minimum)) * 180;
-  const duration = frames.at(-1)?.ts_ns ?? 0;
+  const lastEvent = Math.max(1, frames.at(-1)?.event_index ?? 0);
   const plotWidth = width - 80;
   const x = (point: number) =>
-    60 + ((frames[point]?.ts_ns ?? 0) / Math.max(1, duration)) * plotWidth;
+    60 + ((frames[point]?.event_index ?? 0) / lastEvent) * plotWidth;
   const points = names.map((_, modelIndex) =>
     frames
       .map((frame, point) => `${x(point)},${y(frame.models[modelIndex].pnl)}`)
       .join(" "),
   );
-  return { minimum, maximum, x, y, duration, plotWidth, points };
+  return { minimum, maximum, x, y, lastEvent, plotWidth, points };
 }
 
 export function Chart({
@@ -54,17 +54,17 @@ export function Chart({
     if (container.current) observer.observe(container.current);
     return () => observer.disconnect();
   }, []);
-  const { minimum, maximum, x, y, duration, plotWidth, points } = useMemo(
+  const { minimum, maximum, x, y, lastEvent, plotWidth, points } = useMemo(
     () => chartScale(frames, width),
     [frames, width],
   );
-  const timeSteps = width < 440 ? 2 : 4;
+  const eventSteps = width < 440 ? 2 : 4;
   return (
     <div className="chart-wrap" ref={container}>
       <svg
         viewBox={`0 0 ${width} 262`}
         role="img"
-        aria-label="Simulated strategy P&L over replay time. Three execution models share the same synthetic event log."
+        aria-label="Simulated strategy P&L by synthetic event index. Three execution models share the same synthetic event log."
       >
         {[0, 1, 2, 3, 4].map((step) => {
           const value = minimum + ((maximum - minimum) * step) / 4;
@@ -120,20 +120,20 @@ export function Chart({
             className={`point ${model.name}`}
           />
         ))}
-        {Array.from({ length: timeSteps + 1 }, (_, step) => (
+        {Array.from({ length: eventSteps + 1 }, (_, step) => (
           <text
             key={step}
-            x={60 + (step / timeSteps) * plotWidth}
+            x={60 + (step / eventSteps) * plotWidth}
             y="239"
             textAnchor={
-              step === 0 ? "start" : step === timeSteps ? "end" : "middle"
+              step === 0 ? "start" : step === eventSteps ? "end" : "middle"
             }
           >
-            {(((duration / 1e6) * step) / timeSteps).toFixed(0)} ms
+            {format(Math.round((lastEvent * step) / eventSteps))}
           </text>
         ))}
         <text x={60 + plotWidth / 2} y="260" textAnchor="middle">
-          Simulated elapsed time (ms)
+          Synthetic event index
         </text>
       </svg>
       <div className="chart-legend" role="group" aria-label="Series legend">

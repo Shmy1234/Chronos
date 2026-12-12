@@ -12,8 +12,6 @@ export function App() {
     loading,
     view,
     setView,
-    light,
-    setLight,
     upload,
     frame,
     load,
@@ -53,9 +51,6 @@ export function App() {
             </button>
           </nav>
           <div className="header-actions">
-            <button onClick={() => setLight((current) => !current)}>
-              {light ? "Dark theme" : "Light theme"}
-            </button>
             <a
               className="source-link"
               href="https://github.com/Shmy1234/Chronos"
@@ -70,16 +65,13 @@ export function App() {
       <main id="main" tabIndex={-1}>
         <div className="page-heading">
           <div>
-            <p className="eyebrow section-kicker">Market microstructure lab</p>
             <h1>
-              {view === "methodology"
-                ? "Behind every fill."
-                : "Every fill has an assumption."}
+              {view === "methodology" ? "Replay methodology" : "Market replay"}
             </h1>
             <p className="page-description">
               {view === "methodology"
-                ? "How Chronos models queues and checks that the market stays fixed."
-                : "Compare three execution models on the same synthetic market and strategy."}
+                ? "How the execution models handle latency and queue position."
+                : "One synthetic market and strategy across three execution models."}
             </p>
           </div>
           <div className="page-actions">
@@ -138,7 +130,6 @@ export function App() {
           <Methodology />
         ) : loading ? (
           <div role="status" className="state-panel">
-            <span className="loader" aria-hidden="true" />
             <h2>Loading the replay</h2>
             <p>Reading market events and model results from the report.</p>
           </div>
@@ -147,8 +138,7 @@ export function App() {
         ) : (
           !error && (
             <div className="state-panel">
-              <p className="eyebrow">No events</p>
-              <h2>A quiet market, for now.</h2>
+              <h2>No replay frames</h2>
               <p>
                 Import a generated Chronos JSON report or reload the seeded
                 sample.
@@ -160,9 +150,9 @@ export function App() {
           )
         )}
         <footer>
-          <strong>Chronos</strong>
-          <span>Deterministic market replay</span>
-          <span>Research demo · Synthetic data only</span>
+          <span>
+            Synthetic data only · Single instrument · No fees or market impact
+          </span>
         </footer>
       </main>
     </>

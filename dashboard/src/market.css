@@ -4,71 +4,72 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 10px;
-  padding: 9px 16px 12px;
+  padding: 0 14px 10px;
   color: var(--text-muted);
-  font-size: var(--size-meta);
+  font: var(--size-meta) var(--mono);
 }
 .depth-summary strong {
-  font: var(--size-meta) var(--mono);
   color: var(--text);
 }
-.depth-totals {
-  font-family: var(--mono);
-}
 .table-note {
-  font-size: var(--size-meta);
+  font: var(--size-meta) var(--mono);
   color: var(--text-muted);
-  padding: 6px 16px 12px;
+  padding: 0 14px 10px;
 }
 table {
   width: 100%;
   border-collapse: collapse;
-  font: var(--size-control) / 1.4 var(--mono);
+  font: var(--size-control) / 1.2 var(--mono);
   table-layout: fixed;
 }
 th,
 td {
   text-align: right;
-  padding: 6px 12px;
+  padding: 0 8px;
   overflow-wrap: anywhere;
 }
 th {
-  color: var(--text-secondary);
-  background: var(--surface-raised);
+  height: 28px;
+  color: var(--text-muted);
   font-size: var(--size-meta);
   font-weight: 500;
   border-block: 1px solid var(--border);
 }
 td {
-  height: 34px;
-  border-bottom: 1px solid var(--border);
+  height: var(--row);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
   position: relative;
 }
 .tape-panel th:first-child,
 .tape-panel td:first-child {
   text-align: left;
+  padding-left: 14px;
+}
+.tape-panel th:first-child {
+  width: 30%;
+}
+th {
+  white-space: nowrap;
 }
 .depth-table td:nth-child(2),
 .depth-table th:nth-child(2) {
   border-right: 1px solid var(--border);
 }
 .depth-table tr.top-level {
-  background: var(--surface-inset);
-  font-weight: 650;
+  font-weight: 700;
+  background: var(--surface);
 }
 .depth-fill {
   position: absolute;
-  inset-block: 3px;
+  inset-block: 4px;
   right: 0;
-  background: color-mix(in oklch, var(--chart-bid) 22%, transparent);
-  border-radius: 2px 0 0 2px;
+  background: color-mix(in srgb, var(--chart-bid) 20%, transparent);
   pointer-events: none;
 }
 .ask-depth .depth-fill {
   left: 0;
   right: auto;
-  border-radius: 0 2px 2px 0;
-  background: color-mix(in oklch, var(--chart-ask) 22%, transparent);
+  background: color-mix(in srgb, var(--chart-ask) 20%, transparent);
 }
 .depth-table td > span:last-child {
   position: relative;
@@ -84,32 +85,35 @@ td {
   border-left: 2px solid currentColor;
   padding-left: 6px;
   font-size: var(--size-meta);
+  font-weight: 700;
 }
 .panel-foot {
   margin-top: auto;
-  padding: 10px 16px;
+  padding: 10px 14px;
   color: var(--text-muted);
   font-size: var(--size-meta);
   line-height: 1.55;
-}
-.assumptions-panel .panel-foot {
-  border-top: 1px solid var(--border);
 }
 .integrity {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px 12px;
-  margin-top: 12px;
-  padding-block: 8px;
+  gap: 5px 16px;
+  margin-top: 20px;
+  padding-block: 10px;
+  border-top: 1px solid var(--border);
   color: var(--text-muted);
-  font-size: var(--size-meta);
+  font: var(--size-meta) var(--mono);
+}
+.integrity > span:first-child {
+  color: var(--text);
 }
 .integrity .status-dot {
-  margin-right: 7px;
+  margin-right: 8px;
 }
 .integrity code {
   font: var(--size-meta) var(--mono);
+  color: var(--text-secondary);
 }
 .integrity > span:last-child {
   margin-left: auto;
