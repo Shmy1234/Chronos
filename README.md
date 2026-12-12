@@ -4,19 +4,19 @@ Replay simulated integer-tick orders on a local CPU. Python 3.11+ runs the refer
 
 ```sh
 python -m pip install .
-python -m chronos desktop
+chronos desktop
 ```
 
-Step with Left and Right. Event 4 fills the cheaper offer first, then the earlier of two equal-price orders, leaving three lots on order 2. Event 5 cancels the remainder. Event 6 deliberately repeats the cancellation and shows UNKNOWN_ORDER. Use Open CSV for a local log. First difference jumps to the earliest sampled disagreement in simulated fills, position or P&L.
+Step with Left and Right, toggle playback with Space, drag the seek bar, or click the P&L chart. Event 4 fills the cheaper offer first, then the earlier of two equal-price orders, leaving three lots on order 2. Event 5 cancels the remainder. Event 6 deliberately repeats the cancellation and shows UNKNOWN_ORDER. Use Open CSV for a local log (invalid files preserve the active replay) or Sample to return to the built-in fixture. First difference jumps to the earliest sampled disagreement in simulated fills, position or P&L.
 
 ## CLI
 
 ```sh
-python -m chronos generate --seed 7 --events 1000 --output artifacts/orders.csv
-python -m chronos compare --input artifacts/orders.csv --output artifacts/report.json
-python -m chronos desktop --input artifacts/orders.csv
-python -m chronos demo --engine reference --events 100
-python -m chronos.benchmark --events 1000 --output artifacts/timing.json
+chronos generate --seed 7 --events 1000 --output artifacts/orders.csv
+chronos compare --input artifacts/orders.csv --output artifacts/report.json
+chronos desktop --input artifacts/orders.csv
+chronos demo --engine reference --events 100
+chronos-bench --events 1000 --output artifacts/timing.json
 ```
 
 The [CSV contract and execution rules](docs/architecture.md) describe event ordering, queue assumptions and sampled frames. The three virtual strategies never consume book liquidity. All outcomes are simulated. Large files load synchronously in memory.

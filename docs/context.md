@@ -14,7 +14,7 @@ Market backtests can mislead users when they assume favorable fills or immediate
 ## Optional extensions
 - Optional: io_uring after compatible Linux runner verification and measurement.
 - Optional: larger event replay when data rights and resource budgets permit.
-- Desktop uses Python Tk with the same simulated reports as the CLI. See [release audit](release.md).
+- Desktop uses Python Tk with simulated P&L chart, timed playback, seek, error recovery, and the same simulated reports as the CLI (`chronos`, `chronos-bench`). See [release audit](release.md).
 - Optional: multi-exchange, feed-network and execution-sensitivity simulation.
 ## Out of scope
 - Required paid historical feeds or live trading.

@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from pathlib import Path
 
 from chronos.log_io import read_log
@@ -19,6 +20,13 @@ FIXTURE = """0,A,1,S,101,2
 4,X,2
 """
 
+MODEL_COLORS: dict[str, str] = {
+    "optimistic": "#4cc9f0",
+    "realistic": "#80ed99",
+    "pessimistic": "#f77f00",
+}
+DEFAULT_INTERVAL_MS = 250
+
 
 def sample(engine: str) -> ComparisonReport:
     return comparison_report(read_log(FIXTURE), engine=engine)
@@ -30,6 +38,97 @@ def first_difference(report: ComparisonReport) -> int | None:
         if len(outcomes) > 1:
             return index
     return None
+
+
+def chart_series(report: ComparisonReport) -> dict[str, list[int]]:
+    series: dict[str, list[int]] = {}
+    for frame in report["frames"]:
+        for model in frame["models"]:
+            series.setdefault(model["name"], []).append(model["pnl"])
+    return series
+
+
+def scale_series(
+    series: dict[str, list[int]], width: int, height: int, pad: int = 12
+) -> tuple[dict[str, list[tuple[float, float]]], float]:
+    usable_w = max(1.0, float(width - 2 * pad))
+    usable_h = max(1.0, float(height - 2 * pad))
+    all_values = [val for values in series.values() for val in values]
+    if not all_values:
+        return {}, float(height) / 2.0
+    low = min(0, *all_values)
+    high = max(0, *all_values)
+    span = float(high - low) if high != low else 1.0
+
+    def to_y(val: int) -> float:
+        return float(height - pad) - ((val - low) / span) * usable_h
+
+    scaled: dict[str, list[tuple[float, float]]] = {}
+    for name, values in series.items():
+        denom = max(1, len(values) - 1)
+        scaled[name] = [
+            (float(pad) + (idx / denom) * usable_w, to_y(val)) for idx, val in enumerate(values)
+        ]
+    return scaled, to_y(0)
+
+
+def index_from_x(x: float, count: int, width: int, pad: int = 12) -> int:
+    if count <= 1:
+        return 0
+    usable_w = max(1.0, float(width - 2 * pad))
+    ratio = max(0.0, min(1.0, (x - pad) / usable_w))
+    return round(ratio * (count - 1))
+
+
+class ReplayController:
+    def __init__(self, report: ComparisonReport, interval_ms: int = DEFAULT_INTERVAL_MS) -> None:
+        self.report = report
+        self.index = 0
+        self.playing = False
+        self.interval_ms = interval_ms
+        self.last_error: str | None = None
+
+    @property
+    def last_index(self) -> int:
+        return max(0, len(self.report["frames"]) - 1)
+
+    def seek(self, target: int) -> int:
+        self.index = max(0, min(target, self.last_index))
+        if self.index >= self.last_index:
+            self.playing = False
+        return self.index
+
+    def toggle_play(self) -> bool:
+        if not self.report["frames"]:
+            self.playing = False
+            return False
+        if not self.playing and self.index >= self.last_index:
+            self.index = 0
+        self.playing = not self.playing
+        return self.playing
+
+    def step(self) -> bool:
+        if not self.playing:
+            return False
+        if self.index < self.last_index:
+            self.index += 1
+            if self.index >= self.last_index:
+                self.playing = False
+            return True
+        self.playing = False
+        return False
+
+    def load_report(self, loader: Callable[[], ComparisonReport]) -> bool:
+        self.playing = False
+        try:
+            loaded = loader()
+        except (OSError, ValueError) as error:
+            self.last_error = str(error)
+            return False
+        self.report = loaded
+        self.index = 0
+        self.last_error = None
+        return True
 
 
 def screen(report: ComparisonReport, index: int) -> str:
@@ -58,75 +157,187 @@ def screen(report: ComparisonReport, index: int) -> str:
     return "\n".join(lines)
 
 
+class DesktopApp:
+    def __init__(self, root: "tk.Tk", report: ComparisonReport, engine: str) -> None:
+        self.root = root
+        self.engine = engine
+        self.controller = ReplayController(report)
+        self._after_id: str | None = None
+        self._syncing_scale = False
+
+        self.root.title("Chronos  |  Simulated replay")
+        bar = ttk.Frame(root, padding=10)
+        bar.pack(fill="x")
+        ttk.Button(bar, text="Open CSV", command=self.choose).pack(side="left")
+        ttk.Button(bar, text="Sample", command=self.load_sample).pack(side="left", padx=(6, 0))
+        self.play_button = ttk.Button(bar, text="Play", command=self.toggle_play)
+        self.play_button.pack(side="left", padx=6)
+        self.previous = ttk.Button(
+            bar, text="Previous", command=lambda: self.show(self.controller.index - 1)
+        )
+        self.following = ttk.Button(
+            bar, text="Next", command=lambda: self.show(self.controller.index + 1)
+        )
+        self.previous.pack(side="left")
+        self.following.pack(side="left", padx=(6, 0))
+        ttk.Button(bar, text="Final", command=lambda: self.show(self.controller.last_index)).pack(
+            side="left", padx=6
+        )
+        self.difference = ttk.Button(bar, text="First difference")
+        self.difference.pack(side="left")
+
+        seek_bar = ttk.Frame(root, padding=(10, 0, 10, 6))
+        seek_bar.pack(fill="x")
+        self.scale = ttk.Scale(seek_bar, from_=0, to=0, orient="horizontal", command=self._on_scale)
+        self.scale.pack(side="left", expand=True, fill="x")
+        self.status_label = ttk.Label(seek_bar, text="")
+        self.status_label.pack(side="right", padx=(10, 0))
+
+        self.canvas = tk.Canvas(root, height=120, bg="#15191d", highlightthickness=0)
+        self.canvas.pack(fill="x", padx=10, pady=(0, 6))
+        self.canvas.bind("<Button-1>", self._on_canvas_click)
+        self.canvas.bind("<Configure>", lambda _: self._draw_chart())
+
+        self.view = tk.Text(
+            root,
+            width=90,
+            height=22,
+            padx=18,
+            pady=14,
+            bg="#15191d",
+            fg="#e4e9e9",
+            font="TkFixedFont",
+            wrap="word",
+        )
+        self.view.pack(expand=True, fill="both")
+
+        self.root.bind("<Left>", lambda _: self.show(self.controller.index - 1))
+        self.root.bind("<Right>", lambda _: self.show(self.controller.index + 1))
+        self.root.bind("<space>", lambda _: self.toggle_play())
+        self.root.bind("<Home>", lambda _: self.show(0))
+        self.root.bind("<End>", lambda _: self.show(self.controller.last_index))
+        self.reset()
+
+    def _cancel_timer(self) -> None:
+        if self._after_id is not None:
+            self.root.after_cancel(self._after_id)
+            self._after_id = None
+
+    def _on_scale(self, raw: str) -> None:
+        if not self._syncing_scale:
+            self.show(round(float(raw)))
+
+    def _on_canvas_click(self, event: "tk.Event[tk.Canvas]") -> None:
+        width = max(1, self.canvas.winfo_width())
+        count = len(self.controller.report["frames"])
+        self.show(index_from_x(float(event.x), count, width))
+
+    def _draw_chart(self) -> None:
+        self.canvas.delete("all")
+        width = max(200, self.canvas.winfo_width())
+        height = max(80, self.canvas.winfo_height())
+        series = chart_series(self.controller.report)
+        scaled, zero_y = scale_series(series, width, height)
+        self.canvas.create_line(12, zero_y, width - 12, zero_y, fill="#2e3840", dash=(3, 3))
+        for name, pts in scaled.items():
+            color = MODEL_COLORS.get(name, "#e4e9e9")
+            if len(pts) > 1:
+                flat = [coord for pt in pts for coord in pt]
+                self.canvas.create_line(*flat, fill=color, width=2)
+            elif len(pts) == 1:
+                x, y = pts[0]
+                self.canvas.create_oval(x - 3, y - 3, x + 3, y + 3, fill=color, outline="")
+        count = len(self.controller.report["frames"])
+        if count:
+            denom = max(1, count - 1)
+            cursor_x = 12.0 + (self.controller.index / denom) * max(1.0, float(width - 24))
+            self.canvas.create_line(cursor_x, 8, cursor_x, height - 8, fill="#ffffff", dash=(2, 2))
+        x_pos = 14
+        for name, color in MODEL_COLORS.items():
+            self.canvas.create_text(
+                x_pos, 10, text=name, fill=color, anchor="nw", font="TkFixedFont"
+            )
+            x_pos += 95
+
+    def show(self, target: int) -> None:
+        index = self.controller.seek(target)
+        last = self.controller.last_index
+        self.previous.configure(state="normal" if index else "disabled")
+        self.following.configure(state="normal" if index < last else "disabled")
+        self.play_button.configure(text="Pause" if self.controller.playing else "Play")
+        self._syncing_scale = True
+        self.scale.configure(to=last)
+        self.scale.set(index)
+        self._syncing_scale = False
+        count = len(self.controller.report["frames"])
+        status = f"Frame {index + 1} / {count}" if count else "Empty"
+        if self.controller.last_error:
+            status = f"{status}  |  Error: {self.controller.last_error}"
+        self.status_label.configure(text=status)
+        self.view.configure(state="normal")
+        self.view.delete("1.0", "end")
+        self.view.insert("1.0", screen(self.controller.report, index))
+        self.view.configure(state="disabled")
+        self._draw_chart()
+
+    def reset(self) -> None:
+        self._cancel_timer()
+        target = first_difference(self.controller.report)
+        self.difference.configure(
+            state="normal" if target is not None else "disabled",
+            command=lambda: self.show(target or 0),
+        )
+        self.show(0)
+
+    def toggle_play(self) -> None:
+        self._cancel_timer()
+        playing = self.controller.toggle_play()
+        self.show(self.controller.index)
+        if playing:
+            self._after_id = self.root.after(self.controller.interval_ms, self._tick)
+
+    def _tick(self) -> None:
+        self._after_id = None
+        if self.controller.step():
+            self.show(self.controller.index)
+            if self.controller.playing:
+                self._after_id = self.root.after(self.controller.interval_ms, self._tick)
+        else:
+            self.show(self.controller.index)
+
+    def load_sample(self) -> None:
+        self._cancel_timer()
+        self.controller.load_report(lambda: sample(self.engine))
+        self.reset()
+
+    def choose(self) -> None:
+        self._cancel_timer()
+        filename = filedialog.askopenfilename(title="Open event log")
+        if not filename:
+            return
+        ok = self.controller.load_report(
+            lambda: comparison_report(
+                read_log(Path(filename).read_text(encoding="utf-8")), engine=self.engine
+            )
+        )
+        if not ok:
+            messagebox.showerror("Cannot replay log", self.controller.last_error or "Unknown error")
+            self.show(self.controller.index)
+            return
+        self.reset()
+
+
 def launch(path: Path | None, engine: str) -> None:
     if not HAS_TK:
         raise ValueError("desktop requires Python with Tk support")
-
-    def load(source: Path | None) -> ComparisonReport:
-        if source is None:
-            return sample(engine)
-        return comparison_report(read_log(source.read_text(encoding="utf-8")), engine=engine)
-
-    report = load(path)
+    report = (
+        sample(engine)
+        if path is None
+        else comparison_report(read_log(path.read_text(encoding="utf-8")), engine=engine)
+    )
     try:
         root = tk.Tk()
     except tk.TclError as error:
         raise ValueError(f"desktop display unavailable: {error}") from error
-    root.title("Chronos  |  Simulated replay")
-    bar = ttk.Frame(root, padding=10)
-    bar.pack(fill="x")
-    view = tk.Text(
-        root,
-        width=90,
-        height=28,
-        padx=18,
-        pady=14,
-        bg="#15191d",
-        fg="#e4e9e9",
-        font="TkFixedFont",
-        wrap="word",
-    )
-    view.pack(expand=True, fill="both")
-    index = 0
-
-    def show(target: int) -> None:
-        nonlocal index
-        last = len(report["frames"]) - 1
-        index = max(0, min(target, last))
-        previous.configure(state="normal" if index else "disabled")
-        following.configure(state="normal" if index < last else "disabled")
-        view.configure(state="normal")
-        view.delete("1.0", "end")
-        view.insert("1.0", screen(report, index))
-        view.configure(state="disabled")
-
-    def reset() -> None:
-        target = first_difference(report)
-        difference.configure(
-            state="normal" if target is not None else "disabled", command=lambda: show(target or 0)
-        )
-        show(0)
-
-    def choose() -> None:
-        nonlocal report
-        filename = filedialog.askopenfilename(title="Open event log")
-        if filename:
-            try:
-                report = load(Path(filename))
-            except (OSError, ValueError) as error:
-                messagebox.showerror("Cannot replay log", str(error))
-                return
-            reset()
-
-    ttk.Button(bar, text="Open CSV", command=choose).pack(side="left")
-    previous = ttk.Button(bar, text="Previous", command=lambda: show(index - 1))
-    following = ttk.Button(bar, text="Next", command=lambda: show(index + 1))
-    previous.pack(side="left", padx=6)
-    following.pack(side="left")
-    ttk.Button(bar, text="Final", command=lambda: show(len(report["frames"]))).pack(side="left")
-    difference = ttk.Button(bar, text="First difference")
-    difference.pack(side="left", padx=6)
-    root.bind("<Left>", lambda _: show(index - 1))
-    root.bind("<Right>", lambda _: show(index + 1))
-    reset()
+    DesktopApp(root, report, engine)
     root.mainloop()
