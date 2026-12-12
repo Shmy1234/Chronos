@@ -64,3 +64,22 @@ jobs:
           name: verify-evidence
           path: artifacts/verify/
           retention-days: 3
+  windows-portable:
+    needs: verify
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.9"
+          architecture: x64
+      - run: python -m pip install -r requirements-dev.txt pyinstaller==6.22.3
+      - name: Build Windows Release ZIP
+        run: python scripts/build_portable.py
+      - name: Check extracted ZIP with Windows-only PATH
+        run: python scripts/check_portable.py
+      - name: Check Release parity, keyboard controls and CLI recovery
+        run: python -m pytest -q tests/test_native.py tests/test_desktop.py tests/test_cli_workflow.py

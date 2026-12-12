@@ -50,6 +50,7 @@ def verify(folder: Path) -> None:
     run("generate", "--events", "2000", "--output", "orders here.csv")
     reports = []
     for engine in ("reference", "native", "auto"):
+        output = f"result {engine}.json"
         run(
             "compare",
             "--input",
@@ -57,9 +58,9 @@ def verify(folder: Path) -> None:
             "--engine",
             engine,
             "--output",
-            "result here.json",
+            output,
         )
-        report = json.loads((folder / "result here.json").read_bytes())
+        report = json.loads((folder / output).read_bytes())
         if report.pop("engine") != ("reference" if engine == "reference" else "native"):
             raise RuntimeError(f"Unexpected engine for {engine}")
         reports.append(report)
