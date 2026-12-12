@@ -6,7 +6,7 @@ Chronos makes that sensitivity inspectable through deterministic price-time matc
 **Python 3.11+ / C++20 + pybind11 / React + TypeScript + Vite / synthetic replay lab**
 **Sahil Regonda ([Shmy1234](https://github.com/Shmy1234))** ? [Architecture](docs/architecture.md) ? [Backend decision](docs/adr/0002-showcase-backends.md) ? [Walkthrough](docs/video-notes.md)
 
-![Chronos replay console in dark theme: generated model results, timeline, depth and trades](docs/images/replay.png)
+![Chronos replay console: generated model results, timeline, depth and trades](docs/images/replay.png)
 
 ## Headline Performance & Verification Metrics
 
@@ -25,8 +25,8 @@ Seed 7, 8,000 synthetic events, identical strategy. Trading outcomes are **simul
 | Optimistic minus Pessimistic, all 8 seeds | Positive; 3,162 to 6,091 ticks x lots                                                | Simulated; 20,000 events/seed; `python -m chronos.evaluate`   |
 | Python checks                             | 80 passed, 1 skipped                                                                 | Measured local verification; `python -m pytest -q`            |
 | Dashboard unit checks                     | 15 passed                                                                            | Measured local verification; `npm test`                       |
-| Browser checks                            | 21 passed                                                                            | Recorded verification; `npm run test:browser`                 |
-| Accessibility and layout                  | 0 WCAG AA violations at 1440/375px in both themes; no overflow at 320px or 200% zoom | Recorded Playwright + axe run in [PROGRESS.md](PROGRESS.md)   |
+| Browser checks                            | 22 passed                                                                               | Recorded verification; `npm run test:browser`                 |
+| Accessibility and layout                  | 0 WCAG AA violations at 1440/375px on the fixed terminal palette; no overflow at 320px  | Recorded Playwright + axe run in [PROGRESS.md](PROGRESS.md)   |
 
 **Measured reference timings**, Python 3.11.9, Windows-10-10.0.26300-SP0, 8,000 synthetic events, median of 5 samples after warmup. These are local Python timings, not exchange latency or native performance. Reproduce the experiment with `python -m chronos.benchmark`; [raw runs and environment](results/benchmark.json).
 
@@ -106,11 +106,9 @@ In PowerShell with script execution restricted, use `npm.cmd run demo`. Keep por
 3. Jump to **First sampled difference** on the P&L chart to compare fills and positions, even when the P&L lines overlap. Select an execution lens to inspect the queue rule, latency, cash balance and mark price at that frame. Deep links preserve the replay state, and **Export JSON** saves the comparison report.
 
 <details>
-<summary>Light theme and 375 px mobile screenshots</summary>
+<summary>390 px mobile screenshot</summary>
 
-![Chronos replay console in light theme with Optimistic lens selected](docs/images/replay-light.png)
-
-![Chronos replay console on a 375 px mobile viewport](docs/images/replay-mobile.png)
+![Chronos replay console on a 390 px mobile viewport](docs/images/replay-mobile.png)
 
 </details>
 
