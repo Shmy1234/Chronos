@@ -4,7 +4,15 @@ import type { ReplayState } from "./useReplay";
 
 type TransportState = Pick<
   ReplayState,
-  "index" | "setIndex" | "playing" | "setPlaying" | "speed" | "setSpeed"
+  | "index"
+  | "setIndex"
+  | "playing"
+  | "setPlaying"
+  | "canPlay"
+  | "reducedMotion"
+  | "togglePlayback"
+  | "speed"
+  | "setSpeed"
 >;
 
 export function ReplayTransport({
@@ -15,6 +23,9 @@ export function ReplayTransport({
   setIndex,
   playing,
   setPlaying,
+  canPlay,
+  reducedMotion,
+  togglePlayback,
   speed,
   setSpeed,
 }: TransportState & { frame: Frame; eventCount: number; last: number }) {
@@ -80,10 +91,8 @@ export function ReplayTransport({
           <button
             className="primary play-button"
             title="Play or pause (Space)"
-            onClick={() => {
-              if (atEnd) setIndex(0);
-              setPlaying((current) => !current);
-            }}
+            disabled={!canPlay}
+            onClick={togglePlayback}
           >
             {playing ? "Pause" : "Play replay"}
           </button>
@@ -107,6 +116,7 @@ export function ReplayTransport({
             <span>Speed</span>
             <select
               value={speed}
+              disabled={!canPlay}
               onChange={(event) => setSpeed(parseSpeed(event.target.value))}
             >
               <option value="0.5">0.5x</option>
@@ -116,10 +126,14 @@ export function ReplayTransport({
             </select>
           </label>
         </div>
-        <span className="transport-caption">
-          <kbd>Space</kbd> play · <kbd>←</kbd>/<kbd>→</kbd> step ·{" "}
-          <kbd>Home</kbd>/<kbd>End</kbd> · <kbd>1</kbd>–<kbd>3</kbd> model
-        </span>
+        {reducedMotion ? (
+          <span className="motion-note">Reduced motion · Step or scrub</span>
+        ) : (
+          <span className="transport-caption">
+            <kbd>Space</kbd> play · <kbd>←</kbd>/<kbd>→</kbd> step ·{" "}
+            <kbd>Home</kbd>/<kbd>End</kbd> · <kbd>1</kbd>–<kbd>3</kbd> model
+          </span>
+        )}
       </div>
     </section>
   );

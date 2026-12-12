@@ -1,28 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { format, title, type Frame, type ModelName } from "./data";
 
 const names: ModelName[] = ["optimistic", "realistic", "pessimistic"];
 
-export function Chart({
-  frames,
-  index,
-  selected,
-  onSelect,
-}: {
-  frames: Frame[];
-  index: number;
-  selected: ModelName;
-  onSelect?: (model: ModelName) => void;
-}) {
-  const container = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(870);
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => {
-      setWidth(Math.max(240, entry.contentRect.width));
-    });
-    if (container.current) observer.observe(container.current);
-    return () => observer.disconnect();
-  }, []);
+function chartScale(frames: Frame[], width: number) {
   const { low, high } = frames.reduce(
     (range, frame) =>
       frame.models.reduce(
@@ -41,9 +22,43 @@ export function Chart({
     212 - ((value - minimum) / (maximum - minimum)) * 180;
   const duration = frames.at(-1)?.ts_ns ?? 0;
   const plotWidth = width - 80;
-  const timeSteps = width < 440 ? 2 : 4;
   const x = (point: number) =>
     60 + ((frames[point]?.ts_ns ?? 0) / Math.max(1, duration)) * plotWidth;
+  const points = names.map((_, modelIndex) =>
+    frames
+      .map((frame, point) => `${x(point)},${y(frame.models[modelIndex].pnl)}`)
+      .join(" "),
+  );
+  return { minimum, maximum, x, y, duration, plotWidth, points };
+}
+
+export function Chart({
+  frames,
+  index,
+  divergence,
+  selected,
+  onSelect,
+}: {
+  frames: Frame[];
+  index: number;
+  divergence: number;
+  selected: ModelName;
+  onSelect?: (model: ModelName) => void;
+}) {
+  const container = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(870);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      setWidth(Math.max(240, entry.contentRect.width));
+    });
+    if (container.current) observer.observe(container.current);
+    return () => observer.disconnect();
+  }, []);
+  const { minimum, maximum, x, y, duration, plotWidth, points } = useMemo(
+    () => chartScale(frames, width),
+    [frames, width],
+  );
+  const timeSteps = width < 440 ? 2 : 4;
   return (
     <div className="chart-wrap" ref={container}>
       <svg
@@ -80,14 +95,15 @@ export function Chart({
             key={name}
             fill="none"
             className={`series ${name} ${selected === name ? "selected" : ""}`}
-            points={frames
-              .map(
-                (frame, point) =>
-                  `${x(point)},${y(frame.models[modelIndex].pnl)}`,
-              )
-              .join(" ")}
+            points={points[modelIndex]}
           />
         ))}
+        {divergence >= 0 && (
+          <g className="divergence-marker">
+            <line x1={x(divergence)} x2={x(divergence)} y1="18" y2="216" />
+            <circle cx={x(divergence)} cy="16" r="3" />
+          </g>
+        )}
         <line
           x1={x(index)}
           x2={x(index)}

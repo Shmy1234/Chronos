@@ -9,6 +9,8 @@ import {
   type ViewName,
 } from "./urlState";
 
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+
 export function useReplay() {
   const initial = useRef(readQueryState(location.search)).current;
   const [report, setReport] = useState<Report | null>(null);
@@ -16,6 +18,9 @@ export function useReplay() {
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(
+    () => window.matchMedia(reducedMotionQuery).matches,
+  );
   const [speed, setSpeed] = useState<ReplaySpeed>(initial.speed);
   const [selected, setSelected] = useState<ModelName>(initial.model);
   const [view, setView] = useState<ViewName>(initial.view);
@@ -23,6 +28,14 @@ export function useReplay() {
   const upload = useRef<HTMLInputElement>(null);
   const request = useRef(0);
   const frame = report?.frames[index];
+  const last = (report?.frames.length ?? 0) - 1;
+  const canPlay = !reducedMotion && last > 0;
+
+  function togglePlayback() {
+    if (!canPlay || document.hidden) return;
+    if (!playing && index === last) setIndex(0);
+    setPlaying(!playing);
+  }
 
   function accept(value: unknown, useQueryEvent: boolean) {
     const next = parseReport(value);
@@ -72,25 +85,33 @@ export function useReplay() {
       ?.setAttribute("content", light ? "#f3efe7" : "#111821");
   }, [light]);
   useEffect(() => {
-    if (!playing || !report) return;
+    const media = window.matchMedia(reducedMotionQuery);
+    function updateMotionPreference() {
+      setReducedMotion(media.matches);
+      if (media.matches) setPlaying(false);
+    }
+    media.addEventListener("change", updateMotionPreference);
+    return () => media.removeEventListener("change", updateMotionPreference);
+  }, []);
+  useEffect(() => {
+    if (!playing) return;
     function onVisibilityChange() {
       if (document.hidden) setPlaying(false);
     }
     document.addEventListener("visibilitychange", onVisibilityChange);
-    const timer = window.setInterval(() => {
-      setIndex((current) => {
-        if (current >= report.frames.length - 1) {
-          setPlaying(false);
-          return current;
-        }
-        return current + 1;
-      });
-    }, 160 / speed);
-    return () => {
+    return () =>
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      window.clearInterval(timer);
-    };
-  }, [playing, speed, report]);
+  }, [playing]);
+  useEffect(() => {
+    if (!playing || !canPlay || view !== "replay" || loading || index >= last) {
+      if (playing) setPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      if (!document.hidden) setIndex(index + 1);
+    }, 160 / speed);
+    return () => window.clearTimeout(timer);
+  }, [playing, canPlay, view, loading, index, last, speed]);
   useEffect(() => {
     if (!frame) return;
     const query = buildQueryString({
@@ -103,8 +124,7 @@ export function useReplay() {
     history.replaceState(null, "", `${location.pathname}?${query}`);
   }, [frame, selected, view, light, speed]);
   useEffect(() => {
-    if (!report || report.frames.length === 0 || view !== "replay") return;
-    const last = report.frames.length - 1;
+    if (last < 0 || view !== "replay" || loading || error) return;
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       const action = mapShortcut({
@@ -116,6 +136,7 @@ export function useReplay() {
         isContentEditable: target?.isContentEditable,
       });
       if (!action) return;
+      if (action.type === "toggle-play" && !canPlay) return;
       event.preventDefault();
       if (action.type === "select-model") {
         setSelected(action.model);
@@ -127,18 +148,13 @@ export function useReplay() {
         setIndex((current) =>
           Math.max(0, Math.min(last, current + action.delta)),
         );
-      } else {
-        setPlaying((current) => {
-          if (!current) {
-            setIndex((frameIndex) => (frameIndex >= last ? 0 : frameIndex));
-          }
-          return !current;
-        });
+      } else if (!event.repeat) {
+        togglePlayback();
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [report, view]);
+  }, [last, view, loading, error, canPlay, playing, index]);
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -181,6 +197,9 @@ export function useReplay() {
     setIndex,
     playing,
     setPlaying,
+    canPlay,
+    reducedMotion,
+    togglePlayback,
     speed,
     setSpeed,
     selected,

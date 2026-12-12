@@ -70,6 +70,13 @@
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
+.model-fills {
+  display: grid;
+}
+.at-difference .model-fills {
+  color: var(--text);
+  font-weight: 700;
+}
 .pnl-number {
   font: 600 clamp(23px, 2.45vw, 35px) / 1.1 var(--mono);
   letter-spacing: -0.06em;
@@ -155,6 +162,10 @@
 .cursor-line {
   opacity: 0.92;
 }
+.divergence-marker {
+  fill: var(--brand);
+  stroke: var(--brand);
+}
 .series {
   stroke: var(--model-color);
   stroke-width: 1.6;
@@ -220,6 +231,17 @@
 }
 .chart-insight strong {
   color: var(--text);
+}
+.divergence-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding-block: 2px;
+}
+.divergence-control span {
+  color: var(--text-muted);
+  font: var(--size-meta) / 1.4 var(--mono);
 }
 
 .lens-title {

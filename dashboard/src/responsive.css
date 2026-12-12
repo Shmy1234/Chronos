@@ -96,8 +96,17 @@
     border-inline-start-color: var(--model-color);
     border-top-color: var(--border);
   }
-  .model-rule {
+  .model-grid:not(.at-difference) .model-rule {
     display: none;
+  }
+  .model-fills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    gap: 0 8px;
+  }
+  .divergence-control button {
+    min-height: 44px;
   }
   .pnl-number {
     font-size: 22px;

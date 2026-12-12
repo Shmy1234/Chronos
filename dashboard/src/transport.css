@@ -64,6 +64,8 @@
 .speed-control select {
   padding-inline: 6px;
 }
-.transport-caption {
+.transport-caption,
+.motion-note {
+  color: var(--text-muted);
   font-size: var(--size-meta);
 }
