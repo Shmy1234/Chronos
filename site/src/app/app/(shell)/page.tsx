@@ -1,3 +1,4 @@
+import { RunHighlights } from "@/components/replays/run-highlights";
 import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { getCurrentUser } from "@/server/auth/session";
@@ -54,11 +55,12 @@ export default async function DashboardPage() {
         </Link>
       </header>
 
+      <RunHighlights runs={runs} />
       <section aria-label="Workspace metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-md border border-divider bg-surface p-4">
-          <p className="text-xs text-secondary">Saved replays</p>
+          <p className="text-xs text-secondary">Seeded replays</p>
           <p className="mt-1 font-mono text-2xl font-semibold text-text tabular-nums">
-            {items.length}
+            {runs.length}
           </p>
         </div>
         <div className="rounded-md border border-divider bg-surface p-4">
@@ -68,7 +70,7 @@ export default async function DashboardPage() {
           </p>
         </div>
         <div className="rounded-md border border-divider bg-surface p-4">
-          <p className="text-xs text-secondary">Largest opt-pess gap</p>
+          <p className="text-xs text-secondary">Largest simulated P&amp;L gap (tick-lots)</p>
           <p className="mt-1 font-mono text-2xl font-semibold text-accent tabular-nums">
             {maxSpread.toLocaleString()}
           </p>

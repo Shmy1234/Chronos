@@ -1,3 +1,4 @@
+import { RunHighlights } from "@/components/replays/run-highlights";
 import { DayNightClouds } from "@/components/scenery/day-night-clouds";
 import { UseCaseCarousel, type UseCaseSlide } from "@/components/scenery/use-case-carousel";
 import { GuestDemoButton } from "@/components/ui/guest-demo-button";
@@ -40,6 +41,7 @@ export default async function HomePage() {
             <p className="mt-4 text-base leading-relaxed text-secondary">
               Chronos replays integer-tick order logs through optimistic (0 us), realistic (100 us), and pessimistic (500 us) execution models side by side. Inspect pre-computed seeded runs in the browser or run custom CSV logs locally in the desktop app.
             </p>
+            <RunHighlights runs={runs} />
             <div className="mt-6 flex flex-wrap items-center gap-4">
               <GuestDemoButton label="Try the demo" redirectTo="/app" />
               <span className="text-xs text-secondary">
