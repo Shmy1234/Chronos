@@ -1,8 +1,10 @@
 import platform
 import shutil
-import subprocess
 import sys
+from contextlib import chdir
 from pathlib import Path
+
+import PyInstaller.__main__
 
 ROOT = Path(__file__).resolve().parents[2]
 SIDECAR_DIR = Path(__file__).resolve().parent
@@ -23,10 +25,7 @@ def main() -> int:
     triple = target_triple()
     ext = ".exe" if sys.platform == "win32" else ""
     out_name = f"chronos-engine-{triple}{ext}"
-    cmd = [
-        sys.executable,
-        "-m",
-        "PyInstaller",
+    args = [
         "--onefile",
         "--clean",
         "--name",
@@ -35,9 +34,8 @@ def main() -> int:
         str(ROOT / "src"),
         str(SIDECAR_DIR / "chronos_sidecar.py"),
     ]
-    result = subprocess.run(cmd, cwd=SIDECAR_DIR, check=False)
-    if result.returncode != 0:
-        return result.returncode
+    with chdir(SIDECAR_DIR):
+        PyInstaller.__main__.run(args)
     built = SIDECAR_DIR / "dist" / out_name
     if not built.exists():
         sys.stderr.write(f"Expected sidecar binary at {built}\n")
