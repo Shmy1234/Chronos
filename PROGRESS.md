@@ -2,11 +2,12 @@
 
 ## Current state, 13 December 2026
 
-- Released v0.1.0. CI is green on `main`, with no open issues or pull requests.
-- Run `./verify --fast` before each commit and `./verify --full` before a pull request.
-- Measured results and known limits are in README.md.
-- Older session notes were removed to keep this file short. Read them with `git log -p -- PROGRESS.md`.
+- Built the Chronos companion web app in `site/` (Next.js 16 App Router, TypeScript strict, Tailwind v4, Motion, Better Auth, Drizzle, OpenAI server-only copilot with local frame stub, and day-to-night cloud scroll scenery).
+- Generated 12 pre-computed seeded runs from the real Chronos engine (`site/data/runs/*.json`) backing Replays, Series explorer, Forecast results, and the Drive-like replay library.
+- Added the Tauri v2 desktop app in `desktop/` with a PyInstaller Python engine sidecar (`desktop/sidecar/chronos_sidecar.py`), device-code sign-in, and manual one-click Push to Library.
+- Verification gate green: `eslint` (0 errors), `tsc --noEmit`, Vitest (6/6), Playwright + axe (4/4, 0 serious violations), Lighthouse home (100 performance, 100 accessibility), Python engine (`ruff`, `mypy`, 96/96 pytest), and `guard.py`.
+- Desktop and phone screenshots for light and dark themes saved under `site/docs/screenshots/`.
 
 ## Next
 
-- The owner-approved redesign: a Next.js site in `site/` with auth, a library, a domain AI copilot and scenery, plus a desktop app or mobile app where planned. Work happens on branch `redesign/site`.
+- Complete Sol 6.1 low review on the draft PR, resolve any findings, and await owner batch copy approval and production Neon/OpenAI secrets before merging and releasing v0.2.0.
