@@ -85,6 +85,7 @@ export async function POST(request: Request) {
     engine: payload.engine,
     classification: payload.classification,
     source: "desktop",
+    ownerId: owner.id,
     firstDiffEvent: null,
     firstDiffTsNs: null,
     optPnl: opt.pnl,

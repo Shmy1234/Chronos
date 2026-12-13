@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReplayPlayer } from "@/components/replays/replay-player";
+import { getCurrentUser } from "@/server/auth/session";
 import { getRunPayload } from "@/server/runs/loader";
 
 export const metadata = {
@@ -16,7 +17,8 @@ export default async function ReplayDetailPage({
 }) {
   const { runId } = await params;
   const query = await searchParams;
-  const run = await getRunPayload(runId);
+  const user = await getCurrentUser();
+  const run = await getRunPayload(runId, user?.id ?? null);
   if (!run) {
     notFound();
   }

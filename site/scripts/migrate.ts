@@ -1,8 +1,8 @@
-import { ensureDbReady } from "../src/server/db";
+import { runMigrations } from "../src/server/db";
 
 async function main() {
-  await ensureDbReady();
-  console.log("Database schema ready.");
+  await runMigrations();
+  console.log("Database migrations applied.");
   process.exit(0);
 }
 

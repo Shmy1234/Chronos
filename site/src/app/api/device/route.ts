@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { approvePendingDeviceCode } from "@/server/auth/device";
 import { getCurrentUser } from "@/server/auth/session";
 import { db, ensureDbReady, schema } from "@/server/db";
 
@@ -53,21 +54,13 @@ export async function PATCH(request: Request) {
   }
 
   const normalized = parsed.data.userCode.trim().toUpperCase();
-  const [entry] = await db
-    .select()
-    .from(schema.deviceCodes)
-    .where(eq(schema.deviceCodes.userCode, normalized))
-    .limit(1);
-
-  if (!entry || entry.expiresAt < new Date()) {
-    return NextResponse.json({ error: "Code not found or expired." }, { status: 404 });
+  const result = await approvePendingDeviceCode(normalized, user.id);
+  if (!result.approved) {
+    return NextResponse.json(
+      { error: "Code is already approved, not found, or expired." },
+      { status: 409 }
+    );
   }
-
-  const token = `chr_${crypto.randomBytes(24).toString("hex")}`;
-  await db
-    .update(schema.deviceCodes)
-    .set({ userId: user.id, token, status: "approved" })
-    .where(eq(schema.deviceCodes.code, entry.code));
 
   return NextResponse.json({ ok: true, status: "approved", userCode: normalized });
 }

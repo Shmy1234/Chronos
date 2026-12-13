@@ -82,6 +82,7 @@ CREATE TABLE IF NOT EXISTS "runs" (
   "engine" text NOT NULL,
   "classification" text DEFAULT 'simulated' NOT NULL,
   "source" text DEFAULT 'seeded' NOT NULL,
+  "owner_id" text REFERENCES "user"("id") ON DELETE CASCADE,
   "first_diff_event" integer,
   "first_diff_ts_ns" integer,
   "opt_pnl" integer NOT NULL,
@@ -175,6 +176,39 @@ function getOrCreate(): { db: AnyDb; ready: Promise<void> } {
 }
 
 export const db = getOrCreate().db;
+
+function migrationStatements(): string[] {
+  const migrationFile = path.join(process.cwd(), "drizzle", "0000_initial.sql");
+  const raw = fs.existsSync(migrationFile) ? fs.readFileSync(migrationFile, "utf-8") : INIT_SQL;
+  return raw
+    .split(";")
+    .map((stmt) => stmt.trim())
+    .filter((stmt) => stmt.length > 0);
+}
+
+export async function runMigrations(): Promise<void> {
+  const url = process.env.DATABASE_URL || "";
+  const statements = migrationStatements();
+  if (url.startsWith("postgres") && url.includes("neon.tech")) {
+    const sqlClient = neon(url);
+    for (const stmt of statements) {
+      await sqlClient.query(stmt);
+    }
+    return;
+  }
+  if (url.startsWith("postgres") && !url.startsWith("pglite:")) {
+    const client = postgres(url, { max: 1, prepare: false });
+    try {
+      for (const stmt of statements) {
+        await client.unsafe(stmt);
+      }
+    } finally {
+      await client.end();
+    }
+    return;
+  }
+  await ensureDbReady();
+}
 
 export async function ensureDbReady(): Promise<void> {
   await getOrCreate().ready;

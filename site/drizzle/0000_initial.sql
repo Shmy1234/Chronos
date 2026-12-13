@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS "runs" (
   "engine" text NOT NULL,
   "classification" text DEFAULT 'simulated' NOT NULL,
   "source" text DEFAULT 'seeded' NOT NULL,
+  "owner_id" text REFERENCES "user"("id") ON DELETE CASCADE,
   "first_diff_event" integer,
   "first_diff_ts_ns" integer,
   "opt_pnl" integer NOT NULL,

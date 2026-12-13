@@ -12,7 +12,7 @@ export default async function AppShellLayout({ children }: { children: React.Rea
     redirect("/sign-in");
   }
   const [runs, usage] = await Promise.all([
-    listRunSummaries(),
+    listRunSummaries(user.id),
     getAiUsageToday(user.id, user.isGuest),
   ]);
 

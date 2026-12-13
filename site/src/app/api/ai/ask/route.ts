@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const run = await getRunPayload(parsed.data.runId);
+  const run = await getRunPayload(parsed.data.runId, user.id);
   if (!run) {
     return NextResponse.json({ error: "Selected replay was not found." }, { status: 404 });
   }

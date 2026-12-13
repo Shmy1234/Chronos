@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/server/auth/session";
 import { getRunPayload } from "@/server/runs/loader";
 
 export async function GET(
@@ -6,7 +7,8 @@ export async function GET(
   context: { params: Promise<{ runId: string }> }
 ) {
   const { runId } = await context.params;
-  const run = await getRunPayload(runId);
+  const user = await getCurrentUser();
+  const run = await getRunPayload(runId, user?.id ?? null);
   if (!run) {
     return NextResponse.json({ error: "Replay not found" }, { status: 404 });
   }

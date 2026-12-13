@@ -90,6 +90,7 @@ export const runs = pgTable("runs", {
   engine: text("engine").notNull(),
   classification: text("classification").notNull().default("simulated"),
   source: text("source").notNull().default("seeded"),
+  ownerId: text("owner_id").references(() => user.id, { onDelete: "cascade" }),
   firstDiffEvent: integer("first_diff_event"),
   firstDiffTsNs: integer("first_diff_ts_ns"),
   optPnl: integer("opt_pnl").notNull(),

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import { db, ensureDbReady, schema } from "@/server/db";
 import type { RunPayload, RunSummary } from "./types";
 
@@ -22,7 +22,11 @@ export function loadSeededPayloadsFromDisk(): RunPayload[] {
 
 export async function ensureRunsSeeded(): Promise<void> {
   await ensureDbReady();
-  const existing = await db.select({ id: schema.runs.id }).from(schema.runs).limit(1);
+  const existing = await db
+    .select({ id: schema.runs.id })
+    .from(schema.runs)
+    .where(eq(schema.runs.source, "seeded"))
+    .limit(1);
   if (existing.length > 0) {
     return;
   }
@@ -45,6 +49,7 @@ export async function ensureRunsSeeded(): Promise<void> {
         engine: run.engine,
         classification: run.classification,
         source: "seeded",
+        ownerId: null,
         firstDiffEvent: run.first_diff_event,
         firstDiffTsNs: run.first_diff_ts_ns,
         optPnl: opt.pnl,
@@ -60,9 +65,12 @@ export async function ensureRunsSeeded(): Promise<void> {
   }
 }
 
-export async function listRunSummaries(): Promise<RunSummary[]> {
+export async function listRunSummaries(viewerUserId?: string | null): Promise<RunSummary[]> {
   await ensureRunsSeeded();
-  const rows = await db.select().from(schema.runs);
+  const filter = viewerUserId
+    ? or(eq(schema.runs.source, "seeded"), eq(schema.runs.ownerId, viewerUserId))
+    : eq(schema.runs.source, "seeded");
+  const rows = await db.select().from(schema.runs).where(filter);
   return rows
     .map((row) => ({
       id: row.id,
@@ -86,10 +94,16 @@ export async function listRunSummaries(): Promise<RunSummary[]> {
     .sort((a, b) => (a.seed ?? 999) - (b.seed ?? 999) || a.eventCount - b.eventCount);
 }
 
-export async function getRunPayload(runId: string): Promise<RunPayload | null> {
+export async function getRunPayload(
+  runId: string,
+  viewerUserId?: string | null
+): Promise<RunPayload | null> {
   await ensureRunsSeeded();
   const [row] = await db.select().from(schema.runs).where(eq(schema.runs.id, runId)).limit(1);
   if (!row) {
+    return null;
+  }
+  if (row.source !== "seeded" && (!viewerUserId || row.ownerId !== viewerUserId)) {
     return null;
   }
   return row.payload as RunPayload;

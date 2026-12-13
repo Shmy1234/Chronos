@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getCurrentUser } from "@/server/auth/session";
 import { getRunPayload } from "@/server/runs/loader";
 
 export const metadata = {
@@ -12,7 +13,8 @@ export default async function ForecastDetailPage({
   params: Promise<{ runId: string }>;
 }) {
   const { runId } = await params;
-  const run = await getRunPayload(runId);
+  const user = await getCurrentUser();
+  const run = await getRunPayload(runId, user?.id ?? null);
   if (!run) {
     notFound();
   }
