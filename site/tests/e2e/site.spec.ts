@@ -20,6 +20,7 @@ test.describe("Chronos site end-to-end", () => {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
+    await expect(page.getByText(/from \+660 to -3,775/)).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: "Try the demo" })).toBeVisible();
     await expectNoSeriousAxeViolations(page);

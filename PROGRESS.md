@@ -2,12 +2,11 @@
 
 ## Current state, 13 December 2026
 
-- Built the Chronos companion web app in `site/` (Next.js 16 App Router, TypeScript strict, Tailwind v4, Motion, Better Auth, Drizzle, OpenAI server-only copilot with local frame stub, and day-to-night cloud scroll scenery).
-- Generated 12 pre-computed seeded runs from the real Chronos engine (`site/data/runs/*.json`) backing Replays, Series explorer, Forecast results, and the Drive-like replay library.
-- Added the Tauri v2 desktop app in `desktop/` with a PyInstaller Python engine sidecar (`desktop/sidecar/chronos_sidecar.py`), device-code sign-in, and manual one-click Push to Library.
-- Verification gate green: `eslint` (0 errors), `tsc --noEmit`, Vitest (6/6), Playwright + axe (4/4, 0 serious violations), Lighthouse home (100 performance, 100 accessibility), Python engine (`ruff`, `mypy`, 96/96 pytest), and `guard.py`.
-- Desktop and phone screenshots for light and dark themes saved under `site/docs/screenshots/`.
+- PR #14 adds the companion site, replay library, timestamp copilot and Tauri desktop pairing. Series explorer covers all 12 seeded replays.
+- Home, dashboard and README distinguish 33,000 simulated events and 11,255 book trades from the measured 30.446 ms Python matching benchmark.
+- Fixed sidecar lint, legacy database upgrades and test database isolation. Addressed the Astra review with a corrected negative P&L value and regression tests.
+- Site lint, typecheck and build passed. Vitest passed nine tests plus a targeted rerun covering the new migration test and totals. Production Playwright passed four tests with axe. Lighthouse scored 100 performance and 100 accessibility.
 
 ## Next
 
-- Complete Sol 6.1 low review on the draft PR, resolve any findings, and await owner batch copy approval and production Neon/OpenAI secrets before merging and releasing v0.2.0.
+- Confirm final verify on PR #14 before marking ready. The master thread handles merge, release and deployment secrets.
