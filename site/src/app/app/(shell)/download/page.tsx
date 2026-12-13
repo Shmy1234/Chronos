@@ -33,7 +33,13 @@ export default async function AppDownloadPage() {
             Includes the PyInstaller-bundled Chronos engine sidecar for live local replays of custom CSV order logs.
           </p>
           <p className="text-xs text-secondary">
-            Unsigned v0.2.0 build: Windows SmartScreen will prompt on first launch. Verify the release SHA-256 before running.
+            Check the release notes for Windows availability and verify the SHA-256 before running the installer.
+          </p>
+          <a className="inline-block text-sm font-medium text-accent underline" href="https://github.com/Shmy1234/Chronos/releases">
+            Browse desktop releases
+          </a>
+          <p className="text-xs text-secondary">
+            After pairing, use Push to Library and open the saved replay in your library.
           </p>
         </div>
         <div className="space-y-2 rounded-md border border-divider bg-surface p-5">

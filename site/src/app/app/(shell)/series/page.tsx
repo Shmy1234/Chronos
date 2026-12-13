@@ -20,7 +20,7 @@ export default async function SeriesPage() {
       </header>
 
       <div className="flex flex-wrap gap-2">
-        {runs.slice(0, 8).map((run) => (
+        {runs.map((run) => (
           <Link
             key={run.id}
             href={`/app/series/${run.id}`}
