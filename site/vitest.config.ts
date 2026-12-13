@@ -4,6 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
+    env: { DATABASE_URL: "pglite:memory" },
     include: ["src/**/*.test.ts", "tests/unit/**/*.test.ts"],
   },
   resolve: {

@@ -11,7 +11,6 @@ describe("security and concurrency invariants", () => {
   const bobId = `user-bob-${crypto.randomUUID().slice(0, 8)}`;
 
   beforeAll(async () => {
-    process.env.DATABASE_URL = "pglite:memory";
     await runMigrations();
     await db
       .insert(schema.user)

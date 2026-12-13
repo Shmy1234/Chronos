@@ -86,6 +86,7 @@ CREATE TABLE IF NOT EXISTS "runs" (
   "created_at" timestamp DEFAULT now() NOT NULL
 );
 
+ALTER TABLE "runs" ADD COLUMN IF NOT EXISTS "owner_id" text REFERENCES "user"("id") ON DELETE CASCADE;
 CREATE TABLE IF NOT EXISTS "library_items" (
   "id" text PRIMARY KEY NOT NULL,
   "workspace_id" text NOT NULL REFERENCES "workspaces"("id") ON DELETE CASCADE,
