@@ -1,0 +1,47 @@
+:root {
+  --bg: #f3f6f7;
+  --surface: #ffffff;
+  --surface-2: #e8eff1;
+  --text: #151f24;
+  --text-secondary: #485860;
+  --accent: #1e6f5c;
+  --accent-hover: #175849;
+  --accent-ink: #ffffff;
+  --divider: #cfd9dd;
+  --bid: #1b6e56;
+  --ask: #b13d2e;
+  --warn: #945e10;
+  --sky-day-top: #cfe1ea;
+  --sky-day-bottom: #eef4f6;
+  --sky-dusk-top: #748ca0;
+  --sky-dusk-bottom: #d9a984;
+  --sky-night-top: #10151a;
+  --sky-night-bottom: #1d2830;
+  --cloud-day: #ffffff;
+  --cloud-night: #25323b;
+  --focus-ring: #1e6f5c;
+}
+
+html.dark {
+  --bg: #15191d;
+  --surface: #1d252a;
+  --surface-2: #242e34;
+  --text: #e4e9e9;
+  --text-secondary: #9ea9ad;
+  --accent: #64b69f;
+  --accent-hover: #7ac7b1;
+  --accent-ink: #0d1916;
+  --divider: #374247;
+  --bid: #64b69f;
+  --ask: #e58374;
+  --warn: #e0a44d;
+  --sky-day-top: #2b4252;
+  --sky-day-bottom: #476270;
+  --sky-dusk-top: #26313d;
+  --sky-dusk-bottom: #60504a;
+  --sky-night-top: #0f1317;
+  --sky-night-bottom: #15191d;
+  --cloud-day: #4e6673;
+  --cloud-night: #1d272e;
+  --focus-ring: #64b69f;
+}

@@ -22,3 +22,11 @@ dist/
 src/chronos/*.so
 src/chronos/*.pyd
 src/chronos/*.pdb
+site/.data/
+site/next-env.d.ts
+site/playwright-report/
+site/test-results/
+desktop/src-tauri/target/
+desktop/sidecar/build/
+desktop/sidecar/dist/
+desktop/sidecar/*.spec
