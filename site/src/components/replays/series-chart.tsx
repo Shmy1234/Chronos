@@ -72,9 +72,9 @@ export function SeriesChart({ run }: { run: RunPayload }) {
           className="h-56 w-full"
         >
           <line x1="0" y1={height / 2} x2={width} y2={height / 2} stroke="var(--divider)" strokeDasharray="4 4" />
-          <path d={buildPath(optSeries, width, height, minPnl, maxPnl)} fill="none" stroke="var(--accent)" strokeWidth="2.2" />
-          <path d={buildPath(realSeries, width, height, minPnl, maxPnl)} fill="none" stroke="var(--text)" strokeWidth="2" />
-          <path d={buildPath(pessSeries, width, height, minPnl, maxPnl)} fill="none" stroke="var(--ask)" strokeWidth="2" />
+          <path pathLength="1" d={buildPath(optSeries, width, height, minPnl, maxPnl)} fill="none" stroke="var(--accent)" strokeWidth="2.2" />
+          <path pathLength="1" d={buildPath(realSeries, width, height, minPnl, maxPnl)} fill="none" stroke="var(--text)" strokeWidth="2" />
+          <path pathLength="1" d={buildPath(pessSeries, width, height, minPnl, maxPnl)} fill="none" stroke="var(--ask)" strokeWidth="2" />
           <line x1={markerX} y1="0" x2={markerX} y2={height} stroke="var(--accent)" strokeWidth="1.5" />
         </svg>
 
@@ -92,7 +92,7 @@ export function SeriesChart({ run }: { run: RunPayload }) {
             className="w-full accent-[var(--accent)]"
           />
           <div className="mt-2 flex flex-wrap justify-between gap-2 font-mono text-xs text-secondary tabular-nums">
-            <span>Event {active.event_index} ({active.ts_ns.toLocaleString()} ns)</span>
+            <span>Event {active.event_index} ({active.ts_ns.toLocaleString("en-US")} ns)</span>
             <span>Opt: {active.models[0]?.pnl}</span>
             <span>Real: {active.models[1]?.pnl}</span>
             <span>Pess: {active.models[2]?.pnl}</span>
@@ -113,7 +113,7 @@ export function SeriesChart({ run }: { run: RunPayload }) {
           aria-label="Mid-price trajectory in integer ticks"
           className="h-36 w-full"
         >
-          <path d={buildPath(midSeries, width, 140, minMid, maxMid)} fill="none" stroke="var(--accent)" strokeWidth="2" />
+          <path pathLength="1" d={buildPath(midSeries, width, 140, minMid, maxMid)} fill="none" stroke="var(--accent)" strokeWidth="2" />
           <line x1={markerX} y1="0" x2={markerX} y2="140" stroke="var(--text-secondary)" strokeWidth="1" strokeDasharray="3 3" />
         </svg>
       </div>

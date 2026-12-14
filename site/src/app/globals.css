@@ -57,3 +57,87 @@ h3 {
     scroll-behavior: auto !important;
   }
 }
+
+main:has(section[aria-label="Workspace metrics"]) {
+  background: radial-gradient(ellipse at 85% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 52%);
+}
+
+section:is([aria-label="Workspace metrics"], [aria-label="Quick start"]) > * {
+  background-image: linear-gradient(125deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 68%);
+  border-radius: 0.8rem;
+}
+
+section[aria-label="Workspace metrics"] > div {
+  border-top: 2px solid var(--accent);
+}
+
+section[aria-label="Quick start"] a:hover {
+  border-color: var(--accent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 13%, transparent);
+}
+
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes enter {
+  from { opacity: 0; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; r: 4; }
+  50% { opacity: 0.45; r: 6; }
+}
+
+.trace {
+  position: relative;
+  isolation: isolate;
+}
+
+.trace::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 35%, transparent), transparent 45%, color-mix(in srgb, var(--ask) 25%, transparent));
+  filter: blur(18px);
+  opacity: 0.55;
+}
+
+section:has(> .trace)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trace .pulse { animation: pulse 2.4s ease-in-out 1.4s infinite; }
+  main { animation: enter 220ms ease-out; }
+  main [pathLength="1"] {
+    stroke-dasharray: 1;
+    animation: draw 1.4s ease-out backwards;
+  }
+  .trace polyline:nth-of-type(2) { animation-delay: 120ms; }
+  .trace polyline:nth-of-type(3) { animation-delay: 240ms; }
+  section:is([aria-label="Workspace metrics"], [aria-label="Quick start"]) > * {
+    animation: enter 400ms ease-out backwards;
+    transition: transform 180ms, box-shadow 180ms, border-color 180ms;
+  }
+  section.grid > :nth-child(2) { animation-delay: 80ms; }
+  section.grid > :nth-child(3) { animation-delay: 160ms; }
+  section[aria-label="Quick start"] a:hover { transform: translateY(-3px); }
+
+  @supports (animation-timeline: view()) {
+    section:is([aria-label="Real replay scenarios"], [aria-label="Recent items"]) {
+      animation: enter linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 22%;
+    }
+  }
+}
