@@ -78,7 +78,7 @@ export function UseCaseCarousel({ slides }: { slides: UseCaseSlide[] }) {
         <div className="rounded-md border border-divider bg-bg p-4 font-mono text-xs tabular-nums lg:col-span-5">
           <div className="mb-3 flex items-center justify-between border-b border-divider pb-2 text-secondary">
             <span>Seed {current.seed}</span>
-            <span>{current.eventCount.toLocaleString()} events</span>
+            <span>{current.eventCount.toLocaleString("en-US")} events</span>
           </div>
           <dl className="space-y-2.5">
             <div className="flex items-center justify-between">

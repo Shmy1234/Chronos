@@ -13,6 +13,32 @@ chronos desktop
 
 Step with Left and Right, toggle playback with Space, drag the seek bar, or click the P&L chart. Event 4 fills the cheaper offer first, then the earlier of two equal-price orders, leaving three lots on order 2. Event 5 cancels the remainder. Event 6 deliberately repeats the cancellation and shows UNKNOWN_ORDER. Use Open CSV for a local log (loads asynchronously with a Cancel button; invalid files preserve the active replay) or Sample to return to the built-in fixture. First difference jumps to the earliest sampled disagreement in simulated fills, position or P&L.
 
+## Web demo
+
+The Next.js site in [`site/`](site) serves the same seeded replays in the browser, with a guest demo, a replay library and a citation-backed copilot.
+
+![Homepage, dark theme](site/docs/screenshots/home-desktop-dark.png)
+![Dashboard, dark theme](site/docs/screenshots/dashboard-desktop-dark.png)
+
+Light theme and phone views: [home](site/docs/screenshots/home-desktop-light.png), [home on a phone](site/docs/screenshots/home-phone-light.png), [dashboard on a phone](site/docs/screenshots/dashboard-phone-light.png).
+
+### Look and motion
+
+- The homepage hero draws the real seed 7 P&L trace for all three execution models, with pulsing end markers, a soft glow and film grain.
+- Dashboard metrics count up from the seeded data when they scroll into view; cards enter staggered and lift on hover.
+- Replay charts draw their lines in, pages fade between routes, and the scenario carousel reveals on scroll.
+- Every animation is off under `prefers-reduced-motion`, and every number shown comes from the seeded runs.
+
+```sh
+cd site
+cp .env.example .env.local
+npm install
+npm run db:migrate && npm run db:seed
+npm run dev
+```
+
+The dev server listens on http://localhost:3000. Variables are listed in [`site/.env.example`](site/.env.example).
+
 ## CLI
 
 ```sh

@@ -368,7 +368,7 @@ export function LibraryBrowser({
                 <dl className="grid grid-cols-3 gap-2 border-y border-divider py-2 text-xs tabular-nums">
                   <div>
                     <dt className="text-secondary">Events</dt>
-                    <dd className="font-mono text-text">{item.eventCount.toLocaleString()}</dd>
+                    <dd className="font-mono text-text">{item.eventCount.toLocaleString("en-US")}</dd>
                   </div>
                   <div>
                     <dt className="text-secondary">Real P&amp;L</dt>
@@ -447,7 +447,7 @@ export function LibraryBrowser({
                       </Link>
                     </td>
                     <td className="px-4 py-2.5 font-mono text-secondary">
-                      {item.eventCount.toLocaleString()}
+                      {item.eventCount.toLocaleString("en-US")}
                     </td>
                     <td className="px-4 py-2.5 font-mono">{item.optPnl}</td>
                     <td className="px-4 py-2.5 font-mono">{item.realPnl}</td>

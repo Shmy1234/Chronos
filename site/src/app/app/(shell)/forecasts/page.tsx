@@ -40,7 +40,7 @@ export default async function ForecastsPage() {
                     {run.title}
                   </Link>
                 </td>
-                <td className="px-4 py-3 text-secondary">{run.eventCount.toLocaleString()}</td>
+                <td className="px-4 py-3 text-secondary">{run.eventCount.toLocaleString("en-US")}</td>
                 <td className="px-4 py-3 text-bid">{run.optPnl}</td>
                 <td className="px-4 py-3">{run.realPnl}</td>
                 <td className="px-4 py-3 text-ask">{run.pessPnl}</td>

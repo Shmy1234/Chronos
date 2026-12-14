@@ -47,7 +47,7 @@ export function buildCitations(run: RunPayload, focusFrame: FrameReport): Citati
       runId: run.id,
       eventIndex: focusFrame.event_index,
       tsNs: focusFrame.ts_ns,
-      label: `Event ${focusFrame.event_index} (${focusFrame.ts_ns.toLocaleString()} ns)`,
+      label: `Event ${focusFrame.event_index} (${focusFrame.ts_ns.toLocaleString("en-US")} ns)`,
     },
   ];
   if (
@@ -59,7 +59,7 @@ export function buildCitations(run: RunPayload, focusFrame: FrameReport): Citati
       runId: run.id,
       eventIndex: run.first_diff_event,
       tsNs: run.first_diff_ts_ns,
-      label: `First divergence: event ${run.first_diff_event} (${run.first_diff_ts_ns.toLocaleString()} ns)`,
+      label: `First divergence: event ${run.first_diff_event} (${run.first_diff_ts_ns.toLocaleString("en-US")} ns)`,
     });
   }
   const lastFrame = run.frames[run.frames.length - 1];
@@ -68,7 +68,7 @@ export function buildCitations(run: RunPayload, focusFrame: FrameReport): Citati
       runId: run.id,
       eventIndex: lastFrame.event_index,
       tsNs: lastFrame.ts_ns,
-      label: `Final frame: event ${lastFrame.event_index} (${lastFrame.ts_ns.toLocaleString()} ns)`,
+      label: `Final frame: event ${lastFrame.event_index} (${lastFrame.ts_ns.toLocaleString("en-US")} ns)`,
     });
   }
   return list;
@@ -84,14 +84,14 @@ export function formatStubAnswer(question: string, run: RunPayload, frame: Frame
     frame.bids[0] && frame.asks[0] ? `${frame.asks[0][0] - frame.bids[0][0]} ticks` : "unquoted";
 
   const lines = [
-    `In ${run.title} (${run.event_count.toLocaleString()} simulated events, seed ${run.seed ?? "custom"}), the closest sampled frame to your question ("${question.trim()}") is event ${frame.event_index} at ${frame.ts_ns.toLocaleString()} ns.`,
+    `In ${run.title} (${run.event_count.toLocaleString("en-US")} simulated events, seed ${run.seed ?? "custom"}), the closest sampled frame to your question ("${question.trim()}") is event ${frame.event_index} at ${frame.ts_ns.toLocaleString("en-US")} ns.`,
     `Order book state: ${frame.action} on order #${frame.order_id} returned ${frame.status}. Top of book stood at bid ${bestBid} vs ask ${bestAsk} (spread ${spread}), with ${frame.trades.length} trade(s) printed on this frame.`,
-    `Fill-model comparison at ${frame.ts_ns.toLocaleString()} ns: optimistic P&L ${opt.pnl} (${opt.fills} fills, pos ${opt.position}), realistic P&L ${real.pnl} (${real.fills} fills, pos ${real.position}), pessimistic P&L ${pess.pnl} (${pess.fills} fills, pos ${pess.position}).`,
+    `Fill-model comparison at ${frame.ts_ns.toLocaleString("en-US")} ns: optimistic P&L ${opt.pnl} (${opt.fills} fills, pos ${opt.position}), realistic P&L ${real.pnl} (${real.fills} fills, pos ${real.position}), pessimistic P&L ${pess.pnl} (${pess.fills} fills, pos ${pess.position}).`,
   ];
 
   if (run.first_diff_event !== null && run.first_diff_ts_ns !== null) {
     lines.push(
-      `The earliest divergence across the three latency models occurred at event ${run.first_diff_event} (${run.first_diff_ts_ns.toLocaleString()} ns). By the end of the replay, the optimistic-minus-pessimistic P&L gap reached ${run.opt_pess_spread} ticks x lots (deterministic book hash ${run.models[0]?.book_hash}).`
+      `The earliest divergence across the three latency models occurred at event ${run.first_diff_event} (${run.first_diff_ts_ns.toLocaleString("en-US")} ns). By the end of the replay, the optimistic-minus-pessimistic P&L gap reached ${run.opt_pess_spread} ticks x lots (deterministic book hash ${run.models[0]?.book_hash}).`
     );
   }
 

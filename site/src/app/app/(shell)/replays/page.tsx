@@ -43,7 +43,7 @@ export default async function ReplaysPage() {
                   <p className="text-xs font-normal text-secondary">{run.summary}</p>
                 </td>
                 <td className="px-4 py-3 font-mono">{run.seed ?? "custom"}</td>
-                <td className="px-4 py-3 font-mono">{run.eventCount.toLocaleString()}</td>
+                <td className="px-4 py-3 font-mono">{run.eventCount.toLocaleString("en-US")}</td>
                 <td className="px-4 py-3 font-mono text-secondary">
                   {run.firstDiffEvent !== null ? `Event ${run.firstDiffEvent}` : "None"}
                 </td>

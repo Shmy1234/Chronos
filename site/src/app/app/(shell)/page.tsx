@@ -1,3 +1,4 @@
+import { Metric } from "@/components/ui/metric";
 import { RunHighlights } from "@/components/replays/run-highlights";
 import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
@@ -60,19 +61,19 @@ export default async function DashboardPage() {
         <div className="rounded-md border border-divider bg-surface p-4">
           <p className="text-xs text-secondary">Seeded replays</p>
           <p className="mt-1 font-mono text-2xl font-semibold text-text tabular-nums">
-            {runs.length}
+            <Metric value={runs.length} />
           </p>
         </div>
         <div className="rounded-md border border-divider bg-surface p-4">
           <p className="text-xs text-secondary">Seeded grid events</p>
           <p className="mt-1 font-mono text-2xl font-semibold text-text tabular-nums">
-            {totalEvents.toLocaleString()}
+            <Metric value={totalEvents} />
           </p>
         </div>
         <div className="rounded-md border border-divider bg-surface p-4">
           <p className="text-xs text-secondary">Largest simulated P&amp;L gap (tick-lots)</p>
           <p className="mt-1 font-mono text-2xl font-semibold text-accent tabular-nums">
-            {maxSpread.toLocaleString()}
+            <Metric value={maxSpread} />
           </p>
         </div>
       </section>
@@ -123,7 +124,7 @@ export default async function DashboardPage() {
             >
               <span className="font-medium text-text">{item.name}</span>
               <span className="font-mono text-xs text-secondary tabular-nums">
-                {item.eventCount.toLocaleString()} events | real P&amp;L {item.realPnl} | gap{" "}
+                {item.eventCount.toLocaleString("en-US")} events | real P&amp;L {item.realPnl} | gap{" "}
                 {item.optPessSpread}
               </span>
             </Link>
