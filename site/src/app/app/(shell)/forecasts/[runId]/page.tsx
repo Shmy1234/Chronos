@@ -31,7 +31,7 @@ export default async function ForecastDetailPage({
           </p>
           <h1 className="mt-1 text-2xl font-semibold text-text">{run.title}</h1>
           <p className="mt-1 text-sm text-secondary">
-            Simulated execution outcomes ({run.event_count.toLocaleString()} events, seed {run.seed ?? "custom"}).
+            Simulated execution outcomes ({run.event_count.toLocaleString("en-US")} events, seed {run.seed ?? "custom"}).
           </p>
         </div>
         <Link

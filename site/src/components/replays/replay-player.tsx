@@ -136,7 +136,7 @@ export function ReplayPlayer({
             {run.event_count - 1}
           </span>
           <span>
-            ts <strong className="text-text">{frame.ts_ns.toLocaleString()} ns</strong>
+            ts <strong className="text-text">{frame.ts_ns.toLocaleString("en-US")} ns</strong>
           </span>
           <span>
             {frame.action} #{frame.order_id} ({frame.status})

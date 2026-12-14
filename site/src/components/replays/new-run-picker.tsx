@@ -76,7 +76,7 @@ export function NewRunPicker({ runs }: { runs: RunSummary[] }) {
           >
             {matchingCounts.map((count) => (
               <option key={count} value={count}>
-                {count.toLocaleString()} events
+                {count.toLocaleString("en-US")} events
               </option>
             ))}
           </select>

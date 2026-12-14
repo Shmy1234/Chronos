@@ -102,7 +102,7 @@ export function AskPanel({
           >
             {runs.map((run) => (
               <option key={run.id} value={run.id}>
-                {run.title} ({run.eventCount.toLocaleString()} events)
+                {run.title} ({run.eventCount.toLocaleString("en-US")} events)
               </option>
             ))}
           </select>

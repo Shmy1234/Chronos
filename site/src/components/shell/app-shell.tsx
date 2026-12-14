@@ -149,7 +149,7 @@ export function AppShell({
             <div className="mt-3 flex items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium text-text">{user.name}</p>
-                <p className="wrap-anywhere" title={user.isGuest ? undefined : user.email}>{user.isGuest ? "Read-only guest" : user.email}</p>
+                <p className="truncate" title={user.isGuest ? undefined : user.email}>{user.isGuest ? "Read-only guest" : user.email}</p>
               </div>
               <button
                 type="button"
@@ -213,7 +213,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">{children}</main>
+        <main key={pathname} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">{children}</main>
       </div>
 
       {mobileMenu ? (
