@@ -90,7 +90,7 @@ export function AskPanel({
   return (
     <div className="flex h-full flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider pb-3">
-        <div>
+        <div className="min-w-0 max-w-full">
           <label htmlFor={compact ? "ask-panel-run" : "ask-page-run"} className="text-xs text-secondary">
             Replay context
           </label>
@@ -141,7 +141,7 @@ export function AskPanel({
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Ask what happened at time T or event N..."
           aria-label="Ask Chronos copilot"
-          className="min-h-11 flex-1 rounded-md border border-divider bg-surface px-3 text-sm text-text placeholder:text-secondary"
+          className="min-h-11 min-w-0 flex-1 rounded-md border border-divider bg-surface px-3 text-sm text-text placeholder:text-secondary"
         />
         <MotionButton type="submit" disabled={loading || !question.trim()} icon={<Send className="h-4 w-4" />}>
           {loading ? "Checking..." : "Ask"}

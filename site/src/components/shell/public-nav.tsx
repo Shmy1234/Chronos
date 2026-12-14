@@ -7,22 +7,22 @@ export function PublicNav() {
     <header className="sticky top-0 z-30 border-b border-divider bg-bg/95 backdrop-blur-xs">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
         <ChronosLogo href="/" />
-        <nav aria-label="Primary" className="flex items-center gap-2 sm:gap-4">
+        <nav aria-label="Primary" className="flex items-center gap-1 sm:gap-4">
           <Link
             href="/download"
-            className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-secondary transition-colors hover:text-text"
+            className="inline-flex min-h-11 items-center rounded-md px-1 sm:px-3 text-sm text-secondary transition-colors hover:text-text"
           >
             Download
           </Link>
           <Link
             href="/ai"
-            className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-secondary transition-colors hover:text-text"
+            className="inline-flex min-h-11 items-center rounded-md px-1 sm:px-3 text-sm text-secondary transition-colors hover:text-text"
           >
             Copilot
           </Link>
           <Link
             href="/sign-in"
-            className="inline-flex min-h-11 items-center rounded-md border border-divider bg-surface px-4 text-sm font-medium text-text transition-colors hover:bg-surface-2"
+            className="inline-flex min-h-11 items-center rounded-md border border-divider bg-surface px-2 sm:px-4 text-sm font-medium text-text transition-colors hover:bg-surface-2"
           >
             Sign in
           </Link>

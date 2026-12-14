@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 
 export type ThemeMode = "system" | "light" | "dark";
 
@@ -39,20 +39,25 @@ function readInitialMode(): ThemeMode {
   return "system";
 }
 
+const subscribe = () => () => {};
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>(readInitialMode);
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+  const [preference, setModeState] = useState<ThemeMode>(readInitialMode);
   const [systemDark, setSystemDark] = useState<boolean>(() =>
     typeof window !== "undefined"
       ? window.matchMedia("(prefers-color-scheme: dark)").matches
       : true
   );
 
+  const mode = hydrated ? preference : "system";
   const resolved: "light" | "dark" =
-    mode === "system" ? (systemDark ? "dark" : "light") : mode;
+    mode === "system" ? (!hydrated || systemDark ? "dark" : "light") : mode;
 
   useEffect(() => {
+    if (!hydrated) return;
     document.documentElement.classList.toggle("dark", resolved === "dark");
-  }, [resolved]);
+  }, [hydrated, resolved]);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {

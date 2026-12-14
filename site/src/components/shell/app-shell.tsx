@@ -147,9 +147,9 @@ export function AppShell({
               />
             </div>
             <div className="mt-3 flex items-center justify-between gap-2">
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate font-medium text-text">{user.name}</p>
-                <p className="truncate">{user.isGuest ? "Read-only guest" : user.email}</p>
+                <p className="wrap-anywhere" title={user.isGuest ? undefined : user.email}>{user.isGuest ? "Read-only guest" : user.email}</p>
               </div>
               <button
                 type="button"
@@ -199,6 +199,7 @@ export function AppShell({
             ) : null}
             <button
               type="button"
+              aria-label="Open Ask panel"
               onClick={() => setAskOpen((v) => !v)}
               className="inline-flex min-h-11 items-center gap-2 rounded-md border border-divider bg-surface px-3 text-sm font-medium text-text hover:bg-surface-2"
             >
