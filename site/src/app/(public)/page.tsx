@@ -1,3 +1,4 @@
+import { ReplayTrace } from "@/components/scenery/replay-trace";
 import { RunHighlights } from "@/components/replays/run-highlights";
 import { DayNightClouds } from "@/components/scenery/day-night-clouds";
 import { UseCaseCarousel, type UseCaseSlide } from "@/components/scenery/use-case-carousel";
@@ -17,7 +18,7 @@ export default async function HomePage() {
     runId: run.id,
     title: run.title,
     scenario: run.summary,
-    outcome: `Simulated P&L spanned ${run.optPnl} (optimistic) to ${run.pessPnl} (pessimistic), a ${run.optPessSpread}-tick-lot gap across ${run.trades.toLocaleString()} book trades.`,
+    outcome: `Simulated P&L spanned ${run.optPnl} (optimistic) to ${run.pessPnl} (pessimistic), a ${run.optPessSpread}-tick-lot gap across ${run.trades.toLocaleString("en-US")} book trades.`,
     seed: run.seed ?? 0,
     eventCount: run.eventCount,
     optPnl: run.optPnl,
@@ -30,7 +31,7 @@ export default async function HomePage() {
     <div className="relative">
       <section className="relative overflow-hidden border-b border-divider">
         <DayNightClouds className="absolute inset-0 h-full w-full" />
-        <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[1.4fr_1fr]">
           <div className="max-w-2xl rounded-lg border border-divider bg-bg/90 p-6 backdrop-blur-xs sm:p-8">
             <p className="text-sm font-medium text-accent">
               Deterministic order book replay
@@ -49,6 +50,7 @@ export default async function HomePage() {
               </span>
             </div>
           </div>
+          <ReplayTrace />
         </div>
       </section>
 
