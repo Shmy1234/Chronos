@@ -13,6 +13,12 @@ chronos desktop
 
 Step with Left and Right, toggle playback with Space, drag the seek bar, or click the P&L chart. Event 4 fills the cheaper offer first, then the earlier of two equal-price orders, leaving three lots on order 2. Event 5 cancels the remainder. Event 6 deliberately repeats the cancellation and shows UNKNOWN_ORDER. Use Open CSV for a local log (loads asynchronously with a Cancel button; invalid files preserve the active replay) or Sample to return to the built-in fixture. First difference jumps to the earliest sampled disagreement in simulated fills, position or P&L.
 
+## In short
+
+*Trading execution simulator.* I built Chronos, a trading simulator that compares three order execution models using the same market events. It accounts for network delays and the position of orders in a queue. In a replay of two thousand market events, the same strategy produced a positive simulated result under optimistic assumptions and a negative one under pessimistic assumptions. It demonstrates how execution assumptions can change simulated trading results.
+
+**Walkthrough video:** [watch the 2-minute captioned demo](docs/media/walkthrough.mp4). It has no voiceover; captions are burned in, and an [SRT copy](docs/media/walkthrough.srt) is alongside.
+
 ## Web demo
 
 The Next.js site in [`site/`](site) serves the same seeded replays in the browser, with a guest demo, a replay library and a citation-backed copilot.
