@@ -30,3 +30,4 @@ desktop/src-tauri/target/
 desktop/sidecar/build/
 desktop/sidecar/dist/
 desktop/sidecar/*.spec
+/site/AGENTS.md
