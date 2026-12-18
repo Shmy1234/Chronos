@@ -1,0 +1,79 @@
+1
+00:00:00,000 --> 00:00:08,000
+I built Chronos, a simulator comparing three
+order execution models on the same events.
+
+2
+00:00:08,000 --> 00:00:16,000
+I wanted to see how much of a trading
+result depends on when an order gets filled.
+
+3
+00:00:16,000 --> 00:00:24,000
+Here’s the featured replay: seed 7, 2,000
+market events, three models side by side.
+
+4
+00:00:24,000 --> 00:00:32,000
+At event 40, the three models
+disagree for the first time.
+
+5
+00:00:32,000 --> 00:00:40,000
+The optimistic model records one fill, so its
+position becomes minus two at this event.
+
+6
+00:00:40,000 --> 00:00:48,000
+Look across the same row. The realistic
+and pessimistic positions both remain at zero.
+
+7
+00:00:48,000 --> 00:00:56,000
+My order joins a queue at a busy
+price with orders already ahead.
+
+8
+00:00:56,000 --> 00:01:04,000
+A trade at that price may consume only
+the front of the queue, never reaching my order.
+
+9
+00:01:04,000 --> 00:01:12,000
+This line adds each model's latency
+to the moment the strategy decides to trade.
+
+10
+00:01:12,000 --> 00:01:20,000
+The realistic model adds 100 microseconds
+and tracks the order’s place in line.
+
+11
+00:01:20,000 --> 00:01:28,000
+Now I scrub the series explorer to the end
+of seed 7 and pause on the totals.
+
+12
+00:01:28,000 --> 00:01:36,000
+The same strategy, the same market events.
+Only the execution assumptions differ.
+
+13
+00:01:36,000 --> 00:01:44,000
+In this 2,000-event replay, the optimistic
+model finished at plus 94 tick-lots.
+
+14
+00:01:44,000 --> 00:01:52,000
+The pessimistic model finished at minus
+270 tick-lots, a simulated gap of 364.
+
+15
+00:01:52,000 --> 00:02:00,000
+A tick-lot is the price change in ticks weighted
+by order size. These are simulated results.
+
+16
+00:02:00,000 --> 00:02:08,000
+My virtual orders take no real liquidity,
+so the market cannot react to them.
