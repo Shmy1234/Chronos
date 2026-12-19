@@ -1,79 +1,100 @@
 1
-00:00:00,000 --> 00:00:08,000
-I built Chronos, a simulator comparing three
-order execution models on the same events.
+00:00:00,000 --> 00:00:05,280
+One version of my strategy made money. Another lost it.
 
 2
-00:00:08,000 --> 00:00:16,000
-I wanted to see how much of a trading
-result depends on when an order gets filled.
+00:00:05,280 --> 00:00:08,600
+I changed how orders get filled.
 
 3
-00:00:16,000 --> 00:00:24,000
-Here’s the featured replay: seed 7, 2,000
-market events, three models side by side.
+00:00:08,600 --> 00:00:14,280
+Chronos replays one market feed
+with three execution models.
 
 4
-00:00:24,000 --> 00:00:32,000
-At event 40, the three models
-disagree for the first time.
+00:00:14,280 --> 00:00:18,640
+I'm using seed 7 and 2,000 simulated events.
 
 5
-00:00:32,000 --> 00:00:40,000
-The optimistic model records one fill, so its
-position becomes minus two at this event.
+00:00:18,640 --> 00:00:22,240
+Event 40 is the first disagreement.
 
 6
-00:00:40,000 --> 00:00:48,000
-Look across the same row. The realistic
-and pessimistic positions both remain at zero.
+00:00:22,240 --> 00:00:28,000
+The optimistic model has one fill. Its position is minus two.
 
 7
-00:00:48,000 --> 00:00:56,000
-My order joins a queue at a busy
-price with orders already ahead.
+00:00:28,000 --> 00:00:31,920
+The other two positions are still zero.
 
 8
-00:00:56,000 --> 00:01:04,000
-A trade at that price may consume only
-the front of the queue, never reaching my order.
+00:00:31,920 --> 00:00:35,400
+Think about your place in a queue.
 
 9
-00:01:04,000 --> 00:01:12,000
-This line adds each model's latency
-to the moment the strategy decides to trade.
+00:00:35,400 --> 00:00:41,480
+A trade can happen at my price without reaching my order.
 
 10
-00:01:12,000 --> 00:01:20,000
-The realistic model adds 100 microseconds
-and tracks the order’s place in line.
+00:00:41,480 --> 00:00:47,160
+The price ladder tells me what
+was available at that moment.
 
 11
-00:01:20,000 --> 00:01:28,000
-Now I scrub the series explorer to the end
-of seed 7 and pause on the totals.
+00:00:47,160 --> 00:00:52,000
+The book can change while a request is on its way.
 
 12
-00:01:28,000 --> 00:01:36,000
-The same strategy, the same market events.
-Only the execution assumptions differ.
+00:00:52,000 --> 00:00:57,920
+I start from the instant the strategy decided to trade.
 
 13
-00:01:36,000 --> 00:01:44,000
-In this 2,000-event replay, the optimistic
-model finished at plus 94 tick-lots.
+00:00:57,920 --> 00:01:04,280
+I add the model's delay to calculate when the order arrives.
 
 14
-00:01:44,000 --> 00:01:52,000
-The pessimistic model finished at minus
-270 tick-lots, a simulated gap of 364.
+00:01:04,280 --> 00:01:12,080
+Optimistic assumes zero delay. Realistic waits
+100 microseconds and tracks the queue.
 
 15
-00:01:52,000 --> 00:02:00,000
-A tick-lot is the price change in ticks weighted
-by order size. These are simulated results.
+00:01:12,080 --> 00:01:15,760
+Now watch the same replay over time.
 
 16
-00:02:00,000 --> 00:02:08,000
-My virtual orders take no real liquidity,
-so the market cannot react to them.
+00:01:15,760 --> 00:01:19,920
+The lines track simulated profit and loss.
+
+17
+00:01:19,920 --> 00:01:24,280
+Each model is still reading the same events.
+
+18
+00:01:24,280 --> 00:01:28,040
+They've built up different positions.
+
+19
+00:01:28,040 --> 00:01:32,640
+That changes what the next price move is worth.
+
+20
+00:01:32,640 --> 00:01:38,400
+At the end, even the sign
+of the result depends on the model.
+
+21
+00:01:38,400 --> 00:01:44,640
+A tick-lot weights the price change in ticks by order size.
+
+22
+00:01:44,640 --> 00:01:49,840
+The gap comes from execution assumptions on this tape.
+
+23
+00:01:49,840 --> 00:01:56,720
+My virtual orders don't consume liquidity.
+The market can't react to them.
+
+24
+00:01:56,720 --> 00:02:03,000
+So before trusting that rising line, I'd ask about this first fill.
