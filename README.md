@@ -17,7 +17,7 @@ Step with Left and Right, toggle playback with Space, drag the seek bar, or clic
 
 *Trading execution simulator.* I built Chronos, a trading simulator that compares three order execution models using the same market events. It accounts for network delays and the position of orders in a queue. In a replay of two thousand market events, the same strategy produced a positive simulated result under optimistic assumptions and a negative one under pessimistic assumptions. It demonstrates how execution assumptions can change simulated trading results.
 
-**Walkthrough video:** [watch the 2-minute captioned demo](docs/media/walkthrough.mp4). It has no voiceover; captions are burned in, and an [SRT copy](docs/media/walkthrough.srt) is alongside.
+**Walkthrough video:** [watch the two-minute demo](docs/media/walkthrough.mp4). It walks through the real app, the key code and the measured results, with music, sound effects and burned-in captions. An [SRT copy](docs/media/walkthrough.srt) and the [image credits](docs/media/walkthrough-credits.md) are alongside.
 
 ## Web demo
 
