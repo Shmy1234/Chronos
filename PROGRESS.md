@@ -1,12 +1,11 @@
 # Chronos progress
 
-## Current state, 13 December 2026
+## 21 December 2026
 
-- PR #14 adds the companion site, replay library, timestamp copilot and Tauri desktop pairing. Series explorer covers all 12 seeded replays.
-- Home, dashboard and README distinguish 33,000 simulated events and 11,255 book trades from the measured 30.446 ms Python matching benchmark.
-- Fixed sidecar lint, legacy database upgrades and test database isolation. Addressed the Astra review with a corrected negative P&L value and regression tests.
-- Site lint, typecheck and build passed. Vitest passed nine tests plus a targeted rerun covering the new migration test and totals. Production Playwright passed four tests with axe. Lighthouse scored 100 performance and 100 accessibility.
+Issue #16 adds a native C++20 replay and offline CTest. The [measurement report](results/native-replay.md) pins the licensed Bequant sample and records all seven Release batches. Across 740 populated L2 snapshots, the Python array reference agreed on every depth and simulated sweep record. Median wall time was 340.645 ns per reconstructed level. No observed L3 fills or queue positions are claimed.
+
+The Windows baseline passed after reconnecting the local virtual environment to Python with Tk and using the Visual Studio toolchain. Building the pinned pybind11 extension enabled all three existing parity tests. Both Release CTests passed.
 
 ## Next
 
-- Confirm final verify on PR #14 before marking ready. The master thread handles merge, release and deployment secrets.
+Review the conversion, timing boundaries and simulated execution assumptions on the issue branch. Independent review and a repeat on an isolated machine remain open.
