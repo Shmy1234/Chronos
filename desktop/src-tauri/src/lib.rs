@@ -26,28 +26,31 @@ pub struct PushResponse {
     pub item_id: Option<String>,
 }
 
-pub fn resolve_sidecar_command() -> (String, Vec<String>) {
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            let bundled = dir.join(if cfg!(windows) {
-                "chronos-engine.exe"
-            } else {
-                "chronos-engine"
-            });
-            if bundled.exists() {
-                return (bundled.to_string_lossy().to_string(), Vec::new());
-            }
-        }
+fn resolve_sidecar_command(exe: &std::path::Path) -> Result<PathBuf, String> {
+    let engine = exe.with_file_name(format!("chronos-engine{}", std::env::consts::EXE_SUFFIX));
+    if engine.is_file() {
+        Ok(engine)
+    } else {
+        Err(
+            "Missing Chronos engine. Extract the entire archive beside the desktop app and retry."
+                .into(),
+        )
     }
-    let script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .map(|p| p.join("sidecar").join("chronos_sidecar.py"))
-        .unwrap_or_else(|| PathBuf::from("sidecar/chronos_sidecar.py"));
-    ("python".to_string(), vec![script.to_string_lossy().to_string()])
 }
 
 #[tauri::command]
-pub fn run_local_replay(
+async fn run_local_replay(
+    seed: i64,
+    events: i64,
+    csv_path: Option<String>,
+    engine: Option<String>,
+) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || replay(seed, events, csv_path, engine))
+        .await
+        .map_err(|err| err.to_string())?
+}
+
+fn replay(
     seed: i64,
     events: i64,
     csv_path: Option<String>,
@@ -56,13 +59,16 @@ pub fn run_local_replay(
     if events <= 0 {
         return Err("Event count must be positive".to_string());
     }
-    let (program, mut args) = resolve_sidecar_command();
-    args.push("--seed".to_string());
-    args.push(seed.to_string());
-    args.push("--events".to_string());
-    args.push(events.to_string());
-    args.push("--engine".to_string());
-    args.push(engine.unwrap_or_else(|| "auto".to_string()));
+    let exe = std::env::current_exe().map_err(|err| err.to_string())?;
+    let program = resolve_sidecar_command(&exe)?;
+    let mut args = vec![
+        "--seed".to_string(),
+        seed.to_string(),
+        "--events".to_string(),
+        events.to_string(),
+        "--engine".to_string(),
+        engine.unwrap_or_else(|| "auto".to_string()),
+    ];
     if let Some(path) = csv_path {
         if !path.trim().is_empty() {
             args.push("--input".to_string());
@@ -70,7 +76,13 @@ pub fn run_local_replay(
         }
     }
 
-    let output = Command::new(&program)
+    let mut command = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000);
+    }
+    let output = command
         .args(&args)
         .output()
         .map_err(|err| format!("Failed to start Chronos engine sidecar: {err}"))?;
@@ -85,7 +97,7 @@ pub fn run_local_replay(
 }
 
 #[tauri::command]
-pub async fn start_device_signin(site_url: String) -> Result<DeviceCodeResponse, String> {
+async fn start_device_signin(site_url: String) -> Result<DeviceCodeResponse, String> {
     let base = site_url.trim_end_matches('/');
     let client = reqwest::Client::new();
     let res = client
@@ -94,7 +106,10 @@ pub async fn start_device_signin(site_url: String) -> Result<DeviceCodeResponse,
         .await
         .map_err(|err| format!("Could not reach {base}: {err}"))?;
     if !res.status().is_success() {
-        return Err(format!("Device code request failed with status {}", res.status()));
+        return Err(format!(
+            "Device code request failed with status {}",
+            res.status()
+        ));
     }
     res.json::<DeviceCodeResponse>()
         .await
@@ -102,7 +117,7 @@ pub async fn start_device_signin(site_url: String) -> Result<DeviceCodeResponse,
 }
 
 #[tauri::command]
-pub async fn poll_device_token(
+async fn poll_device_token(
     site_url: String,
     device_code: String,
 ) -> Result<DevicePollResponse, String> {
@@ -120,7 +135,7 @@ pub async fn poll_device_token(
 }
 
 #[tauri::command]
-pub async fn push_run_to_library(
+async fn push_run_to_library(
     site_url: String,
     token: String,
     title: String,
@@ -168,13 +183,14 @@ mod tests {
 
     #[test]
     fn rejects_non_positive_event_count() {
-        let err = run_local_replay(7, 0, None, None).unwrap_err();
+        let err = replay(7, 0, None, None).unwrap_err();
         assert!(err.contains("positive"));
     }
 
     #[test]
-    fn resolves_sidecar_command() {
-        let (program, _) = resolve_sidecar_command();
-        assert!(!program.is_empty());
+    fn missing_engine_requires_reextraction() {
+        let error =
+            resolve_sidecar_command(std::path::Path::new("absent directory/app")).unwrap_err();
+        assert!(error.contains("Extract the entire archive"));
     }
 }

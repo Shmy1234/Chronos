@@ -30,15 +30,21 @@ runBtn.addEventListener("click", async () => {
   const seed = Number(document.getElementById("seed").value || "7");
   const events = Number(document.getElementById("events").value || "2000");
   const csvPath = document.getElementById("csv-path").value.trim() || null;
+  runBtn.disabled = true;
+  lastReport = null;
+  modelsBody.replaceChildren();
+  pushBtn.disabled = true;
   runStatus.textContent = "Running local Chronos engine sidecar...";
   try {
     const report = await invoke("run_local_replay", { seed, events, csvPath, engine: "auto" });
-    lastReport = report;
     renderReport(report);
+    lastReport = report;
     runStatus.textContent = `Completed ${report.event_count} simulated events (${report.engine} engine).`;
     pushBtn.disabled = !authToken;
   } catch (err) {
     runStatus.textContent = String(err);
+  } finally {
+    runBtn.disabled = false;
   }
 });
 

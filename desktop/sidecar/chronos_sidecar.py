@@ -3,8 +3,8 @@ import json
 import sys
 from pathlib import Path
 
+from chronos.desktop import MAX_DESKTOP_EVENTS, desktop_report
 from chronos.generator import GeneratorConfig, generate
-from chronos.log_io import read_log
 from chronos.report import comparison_report
 
 
@@ -20,16 +20,13 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     try:
-        events = (
-            read_log(args.input.read_text(encoding="utf-8"))
-            if args.input
-            else generate(GeneratorConfig(seed=args.seed, events=args.events))
-        )
-        report = comparison_report(
-            events,
-            seed=None if args.input else args.seed,
-            engine=args.engine,
-        )
+        if args.input:
+            report = desktop_report(args.input, args.engine)
+        else:
+            if not 0 < args.events <= MAX_DESKTOP_EVENTS:
+                raise ValueError("Choose between 1 and 100,000 events.")
+            events = generate(GeneratorConfig(seed=args.seed, events=args.events))
+            report = comparison_report(events, seed=args.seed, engine=args.engine)
         sys.stdout.write(json.dumps(report, separators=(",", ":")) + "\n")
         return 0
     except (OSError, ValueError) as exc:

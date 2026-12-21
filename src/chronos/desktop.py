@@ -572,8 +572,19 @@ def launch(path: Path | None, engine: str) -> None:
         root = tk.Tk()
     except tk.TclError as error:
         raise ValueError(f"desktop display unavailable: {error}") from error
-    DesktopApp(root, report, engine)
+    app = DesktopApp(root, report, engine)
     if os.environ.get("CHRONOS_SMOKE_EXIT") == "1":
+        root.update()
+        if app.controller.last_index > 0:
+            app.show(app.controller.last_index)
+            app.show(0)
+            app.play_button.invoke()
+            if not app.controller.playing:
+                raise RuntimeError("Playback did not start")
+            app.play_button.invoke()
+            if app.controller.playing:
+                raise RuntimeError("Playback did not pause")
+        app.load_sample()
         root.update()
         root.destroy()
         return

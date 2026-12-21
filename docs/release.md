@@ -23,3 +23,43 @@ Tk desktop and CLI consume the same simulated comparison report over the existin
 ## Notice sources
 
 The portable build copies the installed CPython Windows LICENSE.txt (including Microsoft Distributable Code terms, bzip2, Apache 2.0 and Tcl/Tk), pybind11 LICENSE and PyInstaller COPYING.txt including its bootloader exception. Additional notices come from [CPython libmpdec](https://github.com/python/cpython/blob/v3.11.9/Modules/_decimal/libmpdec/mpdecimal.c), [XZ COPYING](https://github.com/tukaani-project/xz/blob/v5.2.5/COPYING) and [zlib LICENSE](https://github.com/madler/zlib/blob/v1.3.1/LICENSE). Recheck bundled components against [CPython external versions](https://github.com/python/cpython/blob/v3.11.9/PCbuild/get_externals.bat) before changing the target runtime.
+
+## Windows offline replay
+
+The [build guide](../desktop/README.md) covers two local archives. The
+existing queue and session references above still apply. This packaging
+change adds no execution model or third-party source implementation.
+
+On 21 December 2026, the Windows x64 build used CPython 3.11.9, MSVC
+19.44, PyInstaller 6.22.3 and Cargo 1.100.1. The original sidecar leaked
+a malformed row to stderr and looked for PyInstaller output in a different
+directory from the actual build. The fixed builder checks the embedded
+binding against CMake Release. The measured SHA-256 for this build was
+`308990a78a11e32dd751c022a00d00a2237c94a9252b71dd8e116071d41389d4`.
+Builds need not share that digest. The Tk and sidecar copies of python311,
+VCRUNTIME140, libcrypto-3, tcl86t and tk86t matched the interpreter DLLs.
+The binding passed the x64 import allowlist with static MSVC runtime.
+
+The extracted Tk smoke test exercised startup, seek, play, pause, sample
+reset, a 100,000-event file and a malformed tail. With only System32 and
+Windows on PATH, the standalone sidecar selected native automatically.
+Its 2,000-event seed 7 run matched the reference across 200 sampled frames
+and final models after excluding the engine name.
+
+Both extracted archives ran from a temporary directory with spaces. The
+Tk reference CSV report matched all six sidecar runs across generated
+and CSV input with auto, native and reference. The comparison normalizes
+only engine selection and seed provenance. The Windows UI Automation run
+started the Tauri shell alone, observed the missing-engine message, restored
+the sibling executable and ran the sample in the same window. A malformed
+CSV produced the field-order error. Retrying with the valid CSV displayed
+2,000 simulated events, native selection and the pessimistic model row.
+Two Cargo Release tests passed. Making the command handlers private resolved
+duplicate Tauri macro definitions without changing the registered names.
+
+These are local checks on a development host. A restricted PATH does not
+remove installed runtimes or disconnect the network. No installer, clean
+OS, non-Windows shell, account or upload was tested. Cargo metadata includes
+build dependencies. The inventory records license identifiers and source
+links for alloc-stdlib, selectors and the three webview2-com crates whose
+packages lacked top-level license texts. Review notices before distribution.

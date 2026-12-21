@@ -2,10 +2,17 @@
 
 ## 21 December 2026
 
-Issue #18 adds strict benchmark validation and restricts timing to CMake Release. The Python regression reproduced acceptance of empty metrics. The native regression reproduced RelWithDebInfo accepting bench with NDEBUG. Debug and RelWithDebInfo now refuse bench while check works across all three configurations on Windows and Ubuntu under WSL.
+Issue #20 keeps Tk playback and the Tauri summary available as separate
+Windows x64 ZIPs. See the [launch and build steps](desktop/README.md)
+and [desktop evidence](docs/release.md#windows-offline-replay).
+The sidecar now uses the same bounded CSV reader as Tk. A malformed row
+previously appeared in stderr. The regression verifies a private error
+and a successful retry.
 
-Both [Release reruns](results/native-replay.md#contract-verification-and-repeat-measurements) matched 60,680 records from 740 pinned Bequant L2 snapshots. Measured median reconstruction wall times were 498.666 ns per level on Windows and 127.812 ns under WSL. Sweeps are simulated. The shared host limits performance comparisons.
+The [native replay measurements](results/native-replay.md) still describe
+historical L2 depth and simulated sweeps. No benchmark protocol changed.
 
 ## Next
 
-Review the report validation and build matrix. Repeat on an isolated host before drawing performance conclusions.
+Repeat both local journeys on a clean Windows machine before distribution.
+Check licensing, signing and installer behavior separately.
