@@ -1,5 +1,7 @@
 import hashlib
 import json
+import math
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -49,6 +51,22 @@ def reference(frame: Snapshot, maker: int, size: int) -> list[str]:
     return [*trace, *depth(remaining), "end"]
 
 
+def validate_metrics(metrics: str, frames: list[Snapshot]) -> None:
+    lines = metrics.removesuffix("\n").split("\n")
+    if len(lines) != 9:
+        raise ValueError("expected nine metrics records")
+    number = r"([0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)"
+    for index, line in enumerate(lines[:7], 1):
+        match = re.fullmatch(f"run {index} wall_ns/event {number} cpu_ns/event {number}", line)
+        if not match or not all(math.isfinite(float(value)) for value in match.groups()):
+            raise ValueError(f"invalid metrics for run {index}")
+    levels = sum(len(side) for frame in frames for side in frame)
+    for line, name, count in zip(lines[7:], ("rest", "market"), (levels, len(frames)), strict=True):
+        match = re.fullmatch(f"{name} n {5 * count} p99_ns ([0-9]+)", line)
+        if not match or len(match[1]) > 19 or int(match[1]) > 2**63 - 1:
+            raise ValueError(f"invalid {name} metrics")
+
+
 def run(executable: str, frames: list[Snapshot], smoke: bool) -> None:
     tape = []
     expected = []
@@ -72,6 +90,8 @@ def run(executable: str, frames: list[Snapshot], smoke: bool) -> None:
     validate(expected, trace.splitlines())
     if not marker:
         raise ValueError("missing metrics boundary")
+    if not smoke:
+        validate_metrics(metrics, frames)
     print(f"checked {len(frames)} snapshots, {len(expected)} records")
     print(metrics, end="")
 
