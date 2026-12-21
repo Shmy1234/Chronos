@@ -48,3 +48,54 @@ One warm-up pass precedes seven batches of 50 passes each (1,480,000 submissions
 | 7 | 360.575 | 316.723 |
 
 Five more passes time every submit call with steady_clock, pooling nearest-rank p99 (ceil of 0.99 times sample count) separately for 148,000 resting submissions (600 ns) and 3,700 market sweeps (1,100 ns). These samples include timer overhead without subtraction and exclude setup, teardown and result checks. They repeat the same source hours. They measure local call latency, with no network or exchange delay.
+
+## Contract verification and repeat measurements
+
+On 21 December 2026 the original driver accepted a correct trace with no timings, and the original RelWithDebInfo executable accepted bench. The regression tests now require seven ordered wall and process CPU pairs in ns/event, then rest and market p99 in integer ns with counts derived from five passes over the input. Zero is allowed for clock granularity. Missing, malformed, negative, nonfinite, duplicated, reordered and extra records fail before benchmark success is printed. Check still ends at the metrics delimiter.
+
+The replay target uses the selected CMake configuration. Both Release and RelWithDebInfo define NDEBUG here. Only Release allows bench. This checks configuration identity and cannot detect arbitrary flag overrides.
+
+Use the cached archive above. On Windows use Git Bash with the x64 developer environment, MSVC 19.44.35230, C++20 and Ninja Multi-Config. Release used `/O2 /Ob2 /DNDEBUG` and RelWithDebInfo used `/O2 /Ob1 /DNDEBUG`.
+
+```sh
+cmake -S . -B artifacts/18-multi -G "Ninja Multi-Config"
+for cfg in RelWithDebInfo Debug Release; do
+  cmake --build artifacts/18-multi --config "$cfg" --target chronos_replay chronos_smoke -j 2
+  ctest --test-dir artifacts/18-multi -C "$cfg" --output-on-failure
+done
+PYTHONPATH=src .venv/Scripts/python scripts/market_replay.py artifacts/18-multi/Release/chronos_replay.exe artifacts/order-book-data.zip
+```
+
+Ubuntu 24.04 under WSL used CMake 3.28.3, Unix Makefiles, GCC 13.2.0, C++20 and Python 3.12.3. Release used `-O3 -DNDEBUG` and RelWithDebInfo used `-O2 -g -DNDEBUG`. These commands assume installed tools. For this run Ubuntu packages were extracted locally with their bin and library directories on PATH and LD_LIBRARY_PATH, CXX set to g++-13 and `-DCMAKE_SYSROOT` pointing to the extracted root.
+
+```sh
+for cfg in Release Debug RelWithDebInfo; do
+  b="artifacts/linux-$cfg"
+  cmake -S . -B "$b" -DCMAKE_BUILD_TYPE="$cfg" -DPython_EXECUTABLE=/usr/bin/python3
+  cmake --build "$b" --target chronos_replay chronos_smoke -j 1
+  ctest --test-dir "$b" --output-on-failure
+  PYTHONPATH=src python3 scripts/market_replay.py "$b/chronos_replay" --smoke
+done
+PYTHONPATH=src python3 scripts/market_replay.py artifacts/linux-Release/chronos_replay artifacts/order-book-data.zip
+```
+
+All three Windows CTests passed per configuration. Both Linux CTests passed per configuration and the Python smoke check ran directly because CMake did not register it there. Each smoke check compared 20 records. Both Release drivers verified the archive digest and matched 60,680 records across 740 snapshots. The benchmark processes ran sequentially, single threaded and unpinned on the same shared host after builds finished.
+
+| Stage | Windows | WSL |
+| --- | ---: | ---: |
+| Python parse wall / CPU (ms) | 315.5142 / 265.625 | 679.921407 / 302.948074 |
+| Median reconstruction wall / CPU (ns/event) | 498.666 / 496.199 | 127.812 / 125.048 |
+| Rest p99 (ns, 148,000 calls) | 1,400 | 300 |
+| Simulated sweep p99 (ns, 3,700 calls) | 1,600 | 851 |
+
+| Batch | Windows wall ns/event | Windows CPU ns/event | WSL wall ns/event | WSL CPU ns/event |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 498.666 | 496.199 | 127.812 | 125.048 |
+| 2 | 503.417 | 485.642 | 191.234 | 191.218 |
+| 3 | 494.165 | 496.199 | 139.072 | 139.048 |
+| 4 | 514.246 | 506.757 | 131.626 | 131.53 |
+| 5 | 486.205 | 475.084 | 111.832 | 111.763 |
+| 6 | 515.727 | 506.757 | 122.872 | 122.824 |
+| 7 | 482.163 | 464.527 | 120.764 | 120.714 |
+
+Wall times ranged from 482.163 to 515.727 ns/event on Windows and 111.832 to 191.234 under WSL. The original Windows median was 340.645. Host load, scheduling, filesystem access during parsing and compiler differences prevent attributing changes to the validation patch or ranking the platforms. Sweep timings measure simulated calls only.

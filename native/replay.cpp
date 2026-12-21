@@ -135,7 +135,7 @@ int main(int argc, char** argv) try {
     for (const auto& frame : frames) check(frame, nullptr, nullptr);
     std::cout << "metrics\n" << std::flush;
     if (argc == 2 && std::string_view(argv[1]) == "check") return 0;
-#ifndef NDEBUG
+#ifndef CHRONOS_RELEASE
     throw std::runtime_error("benchmark requires Release");
 #endif
     benchmark(frames);

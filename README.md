@@ -1,6 +1,6 @@
 # Chronos
 
-The [native Release benchmark](results/native-replay.md) reconstructed **740 Bequant BTC/USDT snapshots** at a median **340.645 ns per inserted price level** on a shared Windows CPU. Separate simulated two-level market orders took **1,100 ns at p99**. The hourly L2 data shows aggregate depth. It cannot establish individual queue positions or historical fills.
+The original [native Release benchmark](results/native-replay.md) reconstructed **740 Bequant BTC/USDT snapshots** at a median **340.645 ns per inserted price level** on a shared Windows CPU. Separate simulated two-level market orders took **1,100 ns at p99**. The hourly L2 data shows aggregate depth. It cannot establish individual queue positions or historical fills. The [Windows and Linux reruns](results/native-replay.md#contract-verification-and-repeat-measurements) show how timings varied on the shared host.
 
 The [12 seeded replays](site/data/runs/manifest.json) cover **33,000 simulated events and 11,255 book trades**. Seed 1's 8,000-event replay shows a 2,036 tick-lot gap between optimistic and pessimistic P&L.
 
