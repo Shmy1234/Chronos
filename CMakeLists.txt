@@ -32,9 +32,13 @@ if(pybind11_FOUND)
 endif()
 add_executable(chronos_replay native/replay.cpp)
 target_link_libraries(chronos_replay PRIVATE chronos_book)
+target_compile_definitions(chronos_replay PRIVATE "$<$<CONFIG:Release>:CHRONOS_RELEASE>")
 target_compile_options(chronos_replay PRIVATE $<TARGET_PROPERTY:chronos_book,COMPILE_OPTIONS>)
 if(Python_Interpreter_FOUND)
     add_test(NAME market_replay COMMAND "${CMAKE_COMMAND}" -E env
         "PYTHONPATH=${CMAKE_SOURCE_DIR}/src" "${Python_EXECUTABLE}"
         "${CMAKE_SOURCE_DIR}/scripts/market_replay.py" $<TARGET_FILE:chronos_replay> --smoke)
 endif()
+add_test(NAME replay_config COMMAND "${CMAKE_COMMAND}"
+    "-DREPLAY=$<TARGET_FILE:chronos_replay>" "-DRELEASE=$<CONFIG:Release>"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_config.cmake")
