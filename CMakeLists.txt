@@ -30,3 +30,11 @@ if(pybind11_FOUND)
     set_target_properties(_chronos_native PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/src/chronos/$<0:>")
     set_target_properties(_chronos_native PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/src/chronos/$<0:>")
 endif()
+add_executable(chronos_replay native/replay.cpp)
+target_link_libraries(chronos_replay PRIVATE chronos_book)
+target_compile_options(chronos_replay PRIVATE $<TARGET_PROPERTY:chronos_book,COMPILE_OPTIONS>)
+if(Python_Interpreter_FOUND)
+    add_test(NAME market_replay COMMAND "${CMAKE_COMMAND}" -E env
+        "PYTHONPATH=${CMAKE_SOURCE_DIR}/src" "${Python_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/scripts/market_replay.py" $<TARGET_FILE:chronos_replay> --smoke)
+endif()
