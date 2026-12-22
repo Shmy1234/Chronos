@@ -6,7 +6,7 @@ The [12 seeded replays](site/data/runs/manifest.json) cover **33,000 simulated e
 
 The [Python benchmark](results/benchmark.md) measured **30.446 ms** for matching 8,000 synthetic events (median of five warm runs on Windows, excluding parsing and strategy). In the separate [20,000-event evaluation](results/evaluation.md), seed 1 swung from +660 to -3,775 tick-lots, a simulated gap of **4,435 tick-lots**.
 
-Replay simulated integer-tick orders on a local CPU. Python 3.11+ runs the reference engine. The desktop also needs Tk and a display.
+Replay simulated integer-tick orders on a local CPU. Python 3.11+ runs the reference engine. The Python desktop needs Tk and a display. On Windows x64, choose the [Tk portable archive](docs/portable/README.md) for playback or the [Tauri archive](desktop/README.md) for a local summary using WebView2. Both include the native engine and work without an account.
 
 ```sh
 python -m pip install .
@@ -75,7 +75,7 @@ python -m chronos demo --engine native
 See [source review and test plan](docs/release.md) and [verification status](PROGRESS.md).
 
 
-## Windows portable build
+## Windows portable builds
 
 Use Windows x64 CPython 3.11.9, Visual Studio 2022 C++ tools, CMake, the dev requirements and PyInstaller (tested with 6.22.3, including pefile). Run the commands sequentially because CMake configurations share the source binding path.
 
@@ -83,5 +83,7 @@ Use Windows x64 CPython 3.11.9, Visual Studio 2022 C++ tools, CMake, the dev req
 python scripts/build_portable.py
 python scripts/check_portable.py
 ~~~
+
+For the second archive, continue with the [Tauri build and comparison check](desktop/README.md#build-both-archives). Keep the two archives in separate folders because both launchers use the same filename.
 
 The builder recompiles Release with the static MSVC runtime, checks PE imports and compares the packaged extension byte for byte. The fresh extraction test exercises the GUI, native selection, parity and error paths. See [portable instructions](docs/portable/README.md) for the ZIP under artifacts/release and desktop limits.

@@ -22,7 +22,23 @@ function renderReport(report) {
   }
 }
 
+let revision = 0;
+
+function invalidateReplay() {
+  revision++;
+  lastReport = null;
+  modelsBody.replaceChildren();
+  pushBtn.disabled = true;
+  runStatus.textContent = "Inputs changed. Run local replay again.";
+}
+
+for (const id of ["csv-path", "seed", "events"]) {
+  document.getElementById(id).addEventListener("input", invalidateReplay);
+}
+
 runBtn.addEventListener("click", async () => {
+  invalidateReplay();
+  const current = revision;
   if (!invoke) {
     runStatus.textContent = "Tauri runtime unavailable.";
     return;
@@ -30,15 +46,19 @@ runBtn.addEventListener("click", async () => {
   const seed = Number(document.getElementById("seed").value || "7");
   const events = Number(document.getElementById("events").value || "2000");
   const csvPath = document.getElementById("csv-path").value.trim() || null;
+  runBtn.disabled = true;
   runStatus.textContent = "Running local Chronos engine sidecar...";
   try {
     const report = await invoke("run_local_replay", { seed, events, csvPath, engine: "auto" });
-    lastReport = report;
+    if (current !== revision) return;
     renderReport(report);
+    lastReport = report;
     runStatus.textContent = `Completed ${report.event_count} simulated events (${report.engine} engine).`;
     pushBtn.disabled = !authToken;
   } catch (err) {
-    runStatus.textContent = String(err);
+    if (current === revision) runStatus.textContent = String(err);
+  } finally {
+    runBtn.disabled = false;
   }
 });
 
@@ -62,7 +82,7 @@ pollBtn.addEventListener("click", async () => {
     const res = await invoke("poll_device_token", { siteUrl, deviceCode });
     if (res.status === "approved" && res.token) {
       authToken = res.token;
-      authStatus.textContent = "Signed in (Push to Library ready)";
+      authStatus.textContent = "Signed in";
       deviceStatus.textContent = "Device paired successfully.";
       pushBtn.disabled = !lastReport;
     } else {
@@ -76,6 +96,7 @@ pollBtn.addEventListener("click", async () => {
 pushBtn.addEventListener("click", async () => {
   if (!invoke || !authToken || !lastReport) return;
   const siteUrl = document.getElementById("site-url").value.trim();
+  const current = revision;
   const title = `Desktop replay (seed ${lastReport.seed ?? "csv"}, ${lastReport.event_count} events)`;
   runStatus.textContent = "Pushing run to library...";
   try {
@@ -85,8 +106,9 @@ pushBtn.addEventListener("click", async () => {
       title,
       report: lastReport,
     });
+    if (current !== revision) return;
     runStatus.textContent = `Pushed to library as ${res.runId}.`;
   } catch (err) {
-    runStatus.textContent = String(err);
+    if (current === revision) runStatus.textContent = String(err);
   }
 });
