@@ -63,3 +63,31 @@ OS, non-Windows shell, account or upload was tested. Cargo metadata includes
 build dependencies. The inventory records license identifiers and source
 links for alloc-stdlib, selectors and the three webview2-com crates whose
 packages lacked top-level license texts. Review notices before distribution.
+
+### Launcher and replay regression checks
+
+On 21 December 2026, the #22 scratch reproduction at cbb6013 packaged
+the Tk executable as the Tauri launcher. The old check still reported
+200 frames. A delayed CSV replay rendered an obsolete model row.
+The [build and verification commands](../desktop/README.md#build-both-archives)
+now include four packaging tests and four Node tests. The packaging
+tests reject Tk substitution, a broken executable and a changed UI.
+They also inject a failed smoke check and compare the saved ZIP before
+and after rejection. The Node tests control completion order, including
+edits back to the original value, late errors and retry.
+
+Windows UI Automation exercised the extracted custom-protocol window
+with a temporary WebView2 profile. Editing the path cleared the table
+and disabled Library access. After a malformed file and valid retry,
+editing during another CSV replay left the table empty when Run became
+available again. The shell test has a 150-second timeout and bounded
+process cleanup. The local build record assumes trusted build storage.
+
+Measured SHA-256 values for the local rebuild follow.
+
+| File | SHA-256 |
+| --- | --- |
+| chronos-desktop-win-x64.zip | `9834b483699d7f0523ddbff1b160577c440716d3c3460dc6c6e9043ae90546e8` |
+| chronos-tauri-win-x64.zip | `e8d1042b903d681e93bf366e0736eba989aee3a9ebb2c748f93ac68652d5daf4` |
+| Tauri launcher | `3baea64129e043eeda4f9318a76c5e83cc1790af285e1fef4c133dfbfa8aa556` |
+| Native binding | `c4ffb7c295b58de9a59025b2eb1fbb53ffa31c4819dd9528cf685b47c9f8a786` |

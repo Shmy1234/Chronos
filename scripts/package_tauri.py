@@ -4,15 +4,14 @@ import filecmp
 import json
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
 from build_portable import OUT_DIR, ROOT
+from build_tauri import TARGET, TAURI, digest, verify_build
+from check_tauri import ARCHIVE, verify
 from PyInstaller.archive.readers import CArchiveReader
-
-TAURI = ROOT / "desktop" / "src-tauri"
-TARGET = "x86_64-pc-windows-msvc"
-ARCHIVE = OUT_DIR / "chronos-tauri-win-x64.zip"
 
 
 def crate_notices() -> str:
@@ -66,8 +65,9 @@ def check_runtime(portable: Path, archive: CArchiveReader) -> None:
                 raise RuntimeError(f"Unexpected engine DLL: {entry}")
 
 
-def main() -> None:
+def write_candidate(candidate: Path) -> None:
     release = TAURI / "target" / "release"
+    verify_build(TAURI, release)
     engine = release / "chronos-engine.exe"
     source = TAURI / "binaries" / f"chronos-engine-{TARGET}.exe"
     if not filecmp.cmp(engine, source, shallow=False):
@@ -81,7 +81,7 @@ def main() -> None:
         raise RuntimeError("Release bindings differ")
     notices = (portable / "THIRD_PARTY_NOTICES.txt").read_text(encoding="utf-8")
     combined = notices + "\n\nRust build inventory and shipped license files\n" + crate_notices()
-    with zipfile.ZipFile(ARCHIVE, "w", zipfile.ZIP_DEFLATED) as package:
+    with zipfile.ZipFile(candidate, "w", zipfile.ZIP_DEFLATED) as package:
         for path in (
             release / "chronos-desktop.exe",
             engine,
@@ -90,6 +90,18 @@ def main() -> None:
         ):
             package.write(path, path.name)
         package.writestr("THIRD_PARTY_NOTICES.txt", combined)
+
+
+def main() -> None:
+    with tempfile.TemporaryDirectory(dir=OUT_DIR, prefix="Tauri candidate ") as stage:
+        candidate = Path(stage) / ARCHIVE.name
+        write_candidate(candidate)
+        expected = digest(candidate)
+        with tempfile.TemporaryDirectory(prefix="Chronos offline ") as temp:
+            verify(Path(temp), candidate)
+        if digest(candidate) != expected:
+            raise RuntimeError("Candidate changed during verification")
+        candidate.replace(ARCHIVE)
     print(ARCHIVE)
 
 
